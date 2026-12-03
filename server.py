@@ -98,6 +98,32 @@ if os.path.exists(CANDIDATE_AFFIDAVITS_FILE):
     except Exception:
         pass
 
+# Load Arunachal Pradesh Election History & MyNeta Candidate Affidavits (2019 & 2024)
+AR_ELECTION_HISTORY_FILE = os.path.join(BASE_DIR, "ar_election_history.json")
+AR_ELECTION_HISTORY_DATA = {}
+if os.path.exists(AR_ELECTION_HISTORY_FILE):
+    try:
+        with open(AR_ELECTION_HISTORY_FILE, "r", encoding="utf-8") as f:
+            AR_ELECTION_HISTORY_DATA = json.load(f)
+    except Exception:
+        pass
+
+AR_AFFIDAVITS_FILE = os.path.join(BASE_DIR, "ar_candidate_affidavits.json")
+AR_AFFIDAVITS_BY_AC_YEAR = {}
+if os.path.exists(AR_AFFIDAVITS_FILE):
+    try:
+        with open(AR_AFFIDAVITS_FILE, "r", encoding="utf-8") as f:
+            for _rec in json.load(f):
+                AR_AFFIDAVITS_BY_AC_YEAR.setdefault((int(_rec["ac_no"]), int(_rec["year"])), []).append(_rec)
+    except Exception:
+        pass
+
+def normalize_state(state: Optional[str]) -> str:
+    s = (state or "MN").strip().upper()
+    if s in ("AR", "ARUNACHAL", "ARUNACHAL PRADESH", "S02"):
+        return "AR"
+    return "MN"
+
 # Persistent session dictionary for rapid downloader
 DOWNLOAD_SESSIONS = {}
 
@@ -145,13 +171,13 @@ async def audit_telemetry_middleware(request: Request, call_next):
             pass
     return response
 
-_cached_stats = None
+_cached_stats = {}
 
 @app.get("/api/stats")
-def get_stats():
-    global _cached_stats
-    if _cached_stats is not None:
-        return _cached_stats
+def get_stats(state: Optional[str] = Query("MN")):
+    st = normalize_state(state)
+    if st in _cached_stats:
+        return _cached_stats[st]
 
     conn = get_connection()
     cursor = conn.cursor()
@@ -163,9 +189,31 @@ def get_stats():
             SUM(third_gender_voters) as total_other,
             COUNT(*) as total_acs
         FROM constituencies
-    """)
+        WHERE COALESCE(state, 'MN') = ?
+    """, (st,))
     row = dict(cursor.fetchone() or {})
     conn.close()
+
+    if st == "AR":
+        total = row.get("total_voters") or 0
+        male = row.get("total_male") or 0
+        female = row.get("total_female") or 0
+        tg = row.get("total_other") or 0
+        active_acs = row.get("total_acs") or 0
+        _cached_stats[st] = {
+            "state": "AR",
+            "state_name": "Arunachal Pradesh",
+            "total_voters": total,
+            "active_voters": total,
+            "deleted_voters": 0,
+            "total_male": male,
+            "total_female": female,
+            "total_other": tg,
+            "avg_age": 39.5,
+            "active_constituencies": active_acs,
+            "total_constituencies": 60,
+        }
+        return _cached_stats[st]
 
     total = row.get("total_voters") or 1994357
     male = row.get("total_male") or 969298
@@ -173,7 +221,9 @@ def get_stats():
     tg = row.get("total_other") or 324
     active_acs = row.get("total_acs") or 60
 
-    _cached_stats = {
+    _cached_stats[st] = {
+        "state": "MN",
+        "state_name": "Manipur",
         "total_voters": total,
         "active_voters": total - 146,
         "deleted_voters": 146,
@@ -184,30 +234,73 @@ def get_stats():
         "active_constituencies": active_acs,
         "total_constituencies": 60
     }
-    return _cached_stats
+    return _cached_stats[st]
 
 @app.get("/api/constituencies")
-def get_constituencies(district: Optional[str] = None):
+def get_constituencies(district: Optional[str] = None, state: Optional[str] = Query("MN")):
+    st = normalize_state(state)
     conn = get_connection()
     cursor = conn.cursor()
 
     if district:
-        cursor.execute("SELECT * FROM constituencies WHERE district = ? ORDER BY ac_no ASC", (district,))
+        cursor.execute("SELECT * FROM constituencies WHERE COALESCE(state, 'MN') = ? AND district = ? ORDER BY ac_no ASC", (st, district))
     else:
-        cursor.execute("SELECT * FROM constituencies ORDER BY ac_no ASC")
+        cursor.execute("SELECT * FROM constituencies WHERE COALESCE(state, 'MN') = ? ORDER BY ac_no ASC", (st,))
     
     rows = [dict(r) for r in cursor.fetchall()]
     conn.close()
+
+    if st == "AR" and not rows and AR_ELECTION_HISTORY_DATA:
+        for i in range(1, 61):
+            item = AR_ELECTION_HISTORY_DATA.get(str(i))
+            if not item:
+                continue
+            if district and item.get("district") != district:
+                continue
+            rows.append({
+                "ac_no": item["ac_no"],
+                "ac_name": item["ac_name"],
+                "district": item["district"],
+                "state": "AR",
+                "total_voters": 0,
+                "male_voters": 0,
+                "female_voters": 0,
+                "third_gender_voters": 0,
+                "polling_stations_count": 0,
+            })
     return rows
 
 @app.get("/api/constituency/{ac_no}")
-def get_constituency_detail(ac_no: int):
+def get_constituency_detail(ac_no: int, state: Optional[str] = Query("MN")):
+    st = normalize_state(state)
     conn = get_connection()
     cursor = conn.cursor()
 
-    cursor.execute("SELECT * FROM constituencies WHERE ac_no = ?", (ac_no,))
+    cursor.execute("SELECT * FROM constituencies WHERE ac_no = ? AND COALESCE(state, 'MN') = ?", (ac_no, st))
     ac_row = cursor.fetchone()
     if not ac_row:
+        if st == "AR" and str(ac_no) in AR_ELECTION_HISTORY_DATA:
+            item = AR_ELECTION_HISTORY_DATA[str(ac_no)]
+            conn.close()
+            return {
+                "ac": {
+                    "ac_no": item["ac_no"],
+                    "ac_name": item["ac_name"],
+                    "district": item["district"],
+                    "state": "AR",
+                    "total_voters": 0,
+                    "male_voters": 0,
+                    "female_voters": 0,
+                    "third_gender_voters": 0,
+                    "polling_stations_count": 0,
+                },
+                "polling_stations": [],
+                "age_groups": [],
+                "sex_ratio": 1000,
+                "largest_booths": [],
+                "smallest_booths": [],
+                "election_2022": None,
+            }
         conn.close()
         raise HTTPException(status_code=404, detail="Constituency not found")
 
@@ -347,7 +440,7 @@ def get_name_vocab():
     return NAME_VOCAB
 
 def expand_phonetic_variants(word: str) -> List[str]:
-    """Expands transliterated Manipur name variants (b/v, s/sh, ee/ei, etc.)"""
+    """Expands transliterated Manipur & Arunachal Pradesh name variants (b/v, s/sh, ee/ei, ph/f, oo/u, tsering/tshering, etc.)"""
     w = word.lower().strip()
     variants = {w}
     if 'b' in w:
@@ -360,10 +453,21 @@ def expand_phonetic_variants(word: str) -> List[str]:
         variants.add(w.replace('sh', 's'))
     if 'ee' in w:
         variants.add(w.replace('ee', 'ei'))
+        variants.add(w.replace('ee', 'i'))
     if 'ei' in w:
         variants.add(w.replace('ei', 'ee'))
     if 'kh' in w:
         variants.add(w.replace('kh', 'k'))
+    if 'ph' in w:
+        variants.add(w.replace('ph', 'f'))
+    if 'oo' in w:
+        variants.add(w.replace('oo', 'u'))
+    if 'ts' in w:
+        variants.add(w.replace('ts', 'tsh'))
+    if 'tsh' in w:
+        variants.add(w.replace('tsh', 'ts'))
+    if 'dorj' in w:
+        variants.add(w.replace('dorjee', 'dorji').replace('dorji', 'dorjee'))
     return list(variants)
 
 def build_fts_query(text: str) -> str:
@@ -507,6 +611,7 @@ def get_search_suggestions(q: str = Query(..., min_length=2), ac_no: Optional[in
 def search_voters(
     request: Request,
     q: Optional[str] = Query(None, description="Search query (name, relative name, EPIC, or area)"),
+    state: Optional[str] = Query("MN", description="State code (MN or AR)"),
     ac_no: Optional[int] = Query(None, description="Filter by Assembly Constituency number"),
     gender: Optional[str] = Query(None, description="Filter by gender (M/F/O)"),
     min_age: Optional[int] = Query(None, description="Minimum age"),
@@ -514,6 +619,7 @@ def search_voters(
     page: int = Query(1, ge=1),
     limit: int = Query(25, ge=1, le=100)
 ):
+    st = normalize_state(state)
     t_start = time.perf_counter()
     offset = (page - 1) * limit
     conn = get_connection()
@@ -526,18 +632,21 @@ def search_voters(
         params = []
         is_deleted_search = bool(search_text and search_text.strip().lower() in ("deleted", "status:deleted"))
         if is_deleted_search:
-            sql_base = "SELECT v.* FROM voters v WHERE (v.status = 'DELETED' OR v.name LIKE '%DELETED%')"
+            sql_base = "SELECT v.* FROM voters v WHERE COALESCE(v.state, 'MN') = ? AND (v.status = 'DELETED' OR v.name LIKE '%DELETED%')"
+            params.append(st)
         elif search_text:
             fts_query = build_fts_query(search_text)
             sql_base = """
             SELECT v.* 
             FROM voters_fts f
             JOIN voters v ON f.rowid = v.id
-            WHERE voters_fts MATCH ?
+            WHERE voters_fts MATCH ? AND COALESCE(v.state, 'MN') = ?
             """
             params.append(fts_query)
+            params.append(st)
         else:
-            sql_base = "SELECT v.* FROM voters v WHERE 1=1"
+            sql_base = "SELECT v.* FROM voters v WHERE COALESCE(v.state, 'MN') = ?"
+            params.append(st)
 
         if ac_no:
             sql_base += " AND v.ac_no = ?"
@@ -2583,7 +2692,8 @@ def get_voter_household_map(voter_id: int):
     }
 
 @app.post("/api/upload-pdf")
-async def upload_pdf(file: UploadFile = File(...)):
+async def upload_pdf(file: UploadFile = File(...), state: Optional[str] = Query("MN")):
+    st = normalize_state(state)
     if not file.filename.lower().endswith(".pdf"):
         raise HTTPException(status_code=400, detail="Only PDF files are supported.")
 
@@ -2609,12 +2719,12 @@ async def upload_pdf(file: UploadFile = File(...)):
                 cursor.execute("""
                 INSERT OR IGNORE INTO voters (
                     epic_no, name, relative_name, relation_type, house_no, age, gender,
-                    ac_no, ac_name, part_no, polling_station_name, section_name
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    ac_no, ac_name, part_no, polling_station_name, section_name, state
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """, (
                     v["epic_no"], v["name"], v["relative_name"], v["relation_type"],
                     v["house_no"], v["age"], v["gender"], v["ac_no"], v["ac_name"],
-                    v["part_no"], v["polling_station_name"], v["section_name"]
+                    v["part_no"], v["polling_station_name"], v["section_name"], st
                 ))
                 if cursor.rowcount > 0:
                     inserted_count += 1
@@ -2625,7 +2735,7 @@ async def upload_pdf(file: UploadFile = File(...)):
         conn.close()
         update_constituency_stats()
         global _cached_stats
-        _cached_stats = None
+        _cached_stats.clear()
 
         return {
             "success": True,
@@ -3856,6 +3966,126 @@ def export_ac_canvassing_csv(ac_no: int):
         headers={"Content-Disposition": f'attachment; filename="canvassing_ac_{ac_no}.csv"'},
     )
 
+
+# ==========================================
+# LOCALHOST-ONLY MULTI-STATE ECI ROLL MANAGER
+# ==========================================
+def require_localhost(request: Request):
+    if os.environ.get("SPACE_ID"):
+        raise HTTPException(status_code=403, detail="Disabled on public Hugging Face Spaces.")
+    host = (request.client.host if request.client else "") or ""
+    if host not in ("127.0.0.1", "::1", "localhost", "testclient"):
+        raise HTTPException(status_code=403, detail="Localhost access only.")
+
+ECI_HEADERS = {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+    "Origin": "https://voters.eci.gov.in",
+    "Referer": "https://voters.eci.gov.in/",
+}
+
+@app.get("/api/local/eci/constituencies")
+def local_eci_constituencies(request: Request, state_code: str = Query("S02")):
+    require_localhost(request)
+    r = requests.get(
+        f"https://gateway-voters.eci.gov.in/api/v1/common/constituencies?stateCode={requests.utils.quote(state_code)}",
+        headers=ECI_HEADERS,
+        timeout=15,
+    )
+    if r.status_code != 200:
+        raise HTTPException(status_code=502, detail="Failed to reach ECI constituencies API")
+    return r.json()
+
+@app.get("/api/local/eci/parts")
+def local_eci_parts(request: Request, state_code: str = Query("S02"), district_cd: str = Query(...), ac_no: int = Query(...)):
+    require_localhost(request)
+    r = requests.post(
+        "https://gateway-voters.eci.gov.in/api/v1/printing-publish/get-part-list",
+        headers={**ECI_HEADERS, "Content-Type": "application/json"},
+        json={"stateCd": state_code, "districtCd": district_cd, "acNumber": ac_no},
+        timeout=15,
+    )
+    if r.status_code != 200:
+        raise HTTPException(status_code=502, detail="Failed to reach ECI part-list API")
+    return r.json()
+
+@app.post("/api/local/ingest-folder")
+async def local_ingest_folder(request: Request):
+    require_localhost(request)
+    body = await request.json()
+    folder_path = (body.get("folder_path") or "").strip()
+    st = normalize_state(body.get("state") or "AR")
+    if not folder_path or not os.path.isdir(folder_path):
+        raise HTTPException(status_code=400, detail="Valid local folder path is required.")
+
+    import glob
+    pdfs = sorted(glob.glob(os.path.join(folder_path, "**", "*.pdf"), recursive=True))
+    if not pdfs:
+        return {"success": True, "pdfs_found": 0, "voters_added": 0, "message": "No PDF files found in folder."}
+
+    conn = get_connection()
+    cur = conn.cursor()
+    if st == "AR" and AR_ELECTION_HISTORY_DATA:
+        for _, item in AR_ELECTION_HISTORY_DATA.items():
+            cur.execute(
+                "INSERT OR IGNORE INTO constituencies (ac_no, ac_name, district, state) VALUES (?, ?, ?, 'AR')",
+                (item["ac_no"], item["ac_name"], item["district"]),
+            )
+    total_added = 0
+    ac_summary = {}
+    downloads_root = os.path.join(BASE_DIR, "downloads", st)
+    os.makedirs(downloads_root, exist_ok=True)
+
+    for pdf_path in pdfs:
+        try:
+            meta, voters = parse_electoral_roll_pdf(pdf_path)
+            if voters:
+                v0 = voters[0]
+                ac_n = v0.get("ac_no") or meta.get("ac_no") or 0
+                ac_nm = re.sub(r"[^A-Za-z0-9_-]+", "_", (v0.get("ac_name") or meta.get("ac_name") or "Unknown").strip()).strip("_")
+                p_no = v0.get("part_no") or meta.get("part_no") or 0
+                ac_dir = os.path.join(downloads_root, f"AC_{int(ac_n):02d}_{ac_nm}")
+                os.makedirs(ac_dir, exist_ok=True)
+                dest_pdf = os.path.join(ac_dir, f"Part_{int(p_no):03d}.pdf" if p_no else os.path.basename(pdf_path))
+                if os.path.abspath(pdf_path) != os.path.abspath(dest_pdf) and not os.path.exists(dest_pdf):
+                    shutil.copy2(pdf_path, dest_pdf)
+
+            added = 0
+            for v in voters:
+                cur.execute(
+                    """
+                    INSERT OR IGNORE INTO voters (
+                        epic_no, name, relative_name, relation_type, house_no, age, gender,
+                        ac_no, ac_name, part_no, polling_station_name, section_name, state
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        v["epic_no"], v["name"], v["relative_name"], v["relation_type"],
+                        v["house_no"], v["age"], v["gender"], v["ac_no"], v["ac_name"],
+                        v["part_no"], v["polling_station_name"], v["section_name"], st,
+                    ),
+                )
+                if cur.rowcount > 0:
+                    added += 1
+                    total_added += 1
+            if voters:
+                key = f"AC #{v0.get('ac_no')} {v0.get('ac_name')}"
+                ac_summary[key] = ac_summary.get(key, 0) + added
+        except Exception:
+            pass
+    conn.commit()
+    conn.close()
+    update_constituency_stats()
+    global _cached_stats
+    _cached_stats.clear()
+    return {
+        "success": True,
+        "state": st,
+        "pdfs_found": len(pdfs),
+        "voters_added": total_added,
+        "organized_folder": downloads_root,
+        "ac_summary": ac_summary,
+        "message": f"Ingested {total_added} new voters from {len(pdfs)} PDFs into state={st} and organized into downloads/{st}/AC_XX_Name/.",
+    }
 
 # Mount static folder
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")

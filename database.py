@@ -150,6 +150,13 @@ def init_db():
     """)
     cursor.execute("CREATE INDEX IF NOT EXISTS idx_cand_aff_ac_year ON candidate_affidavits(ac_no, year)")
 
+    # Multi-State schema migration (default 'MN' for existing Manipur rows)
+    for tbl in ("constituencies", "voters"):
+        cols = {r[1] for r in cursor.execute(f"PRAGMA table_info({tbl})").fetchall()}
+        if "state" not in cols:
+            cursor.execute(f"ALTER TABLE {tbl} ADD COLUMN state TEXT DEFAULT 'MN'")
+    cursor.execute("CREATE INDEX IF NOT EXISTS idx_voters_state_ac ON voters(state, ac_no)")
+
     conn.commit()
     conn.close()
 
@@ -160,11 +167,11 @@ def update_constituency_stats():
     cursor.execute("""
     UPDATE constituencies
     SET 
-        total_voters = (SELECT COUNT(*) FROM voters WHERE voters.ac_no = constituencies.ac_no),
-        male_voters = (SELECT COUNT(*) FROM voters WHERE voters.ac_no = constituencies.ac_no AND gender = 'M'),
-        female_voters = (SELECT COUNT(*) FROM voters WHERE voters.ac_no = constituencies.ac_no AND gender = 'F'),
-        third_gender_voters = (SELECT COUNT(*) FROM voters WHERE voters.ac_no = constituencies.ac_no AND gender = 'O'),
-        polling_stations_count = (SELECT COUNT(DISTINCT part_no) FROM voters WHERE voters.ac_no = constituencies.ac_no)
+        total_voters = (SELECT COUNT(*) FROM voters WHERE voters.ac_no = constituencies.ac_no AND COALESCE(voters.state, 'MN') = COALESCE(constituencies.state, 'MN')),
+        male_voters = (SELECT COUNT(*) FROM voters WHERE voters.ac_no = constituencies.ac_no AND COALESCE(voters.state, 'MN') = COALESCE(constituencies.state, 'MN') AND gender = 'M'),
+        female_voters = (SELECT COUNT(*) FROM voters WHERE voters.ac_no = constituencies.ac_no AND COALESCE(voters.state, 'MN') = COALESCE(constituencies.state, 'MN') AND gender = 'F'),
+        third_gender_voters = (SELECT COUNT(*) FROM voters WHERE voters.ac_no = constituencies.ac_no AND COALESCE(voters.state, 'MN') = COALESCE(constituencies.state, 'MN') AND gender = 'O'),
+        polling_stations_count = (SELECT COUNT(DISTINCT part_no) FROM voters WHERE voters.ac_no = constituencies.ac_no AND COALESCE(voters.state, 'MN') = COALESCE(constituencies.state, 'MN'))
     """)
     conn.commit()
     conn.close()

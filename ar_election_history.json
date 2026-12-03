@@ -1,0 +1,902 @@
+{
+  "1": {
+    "ac_no": 1,
+    "ac_name": "Lumla",
+    "district": "Tawang",
+    "region": "Western Belt",
+    "pc_name": "Arunachal West",
+    "y2019": {
+      "winner": "Jambey Tashi",
+      "party": "BJP"
+    },
+    "y2024": {
+      "winner": "Tsering Lhamu",
+      "party": "BJP"
+    }
+  },
+  "2": {
+    "ac_no": 2,
+    "ac_name": "Tawang",
+    "district": "Tawang",
+    "region": "Western Belt",
+    "pc_name": "Arunachal West",
+    "y2019": {
+      "winner": "Tsering Tashi",
+      "party": "BJP"
+    },
+    "y2024": {
+      "winner": "Namgey Tsering",
+      "party": "National Peoples Party"
+    }
+  },
+  "3": {
+    "ac_no": 3,
+    "ac_name": "Mukto",
+    "district": "Tawang",
+    "region": "Western Belt",
+    "pc_name": "Arunachal West",
+    "y2019": {
+      "winner": "Pema Khandu",
+      "party": "BJP"
+    },
+    "y2024": {
+      "winner": "Pema Khandu",
+      "party": "BJP"
+    }
+  },
+  "4": {
+    "ac_no": 4,
+    "ac_name": "Dirang",
+    "district": "West Kameng",
+    "region": "Western Belt",
+    "pc_name": "Arunachal West",
+    "y2019": {
+      "winner": "Phurpa Tsering",
+      "party": "BJP"
+    },
+    "y2024": {
+      "winner": "Phurpa Tsering",
+      "party": "BJP"
+    }
+  },
+  "5": {
+    "ac_no": 5,
+    "ac_name": "Kalaktang",
+    "district": "West Kameng",
+    "region": "Western Belt",
+    "pc_name": "Arunachal West",
+    "y2019": {
+      "winner": "Dorjee Wangdi Kharma",
+      "party": "JD(U)"
+    },
+    "y2024": {
+      "winner": "Tseten Chombay Kee",
+      "party": "BJP"
+    }
+  },
+  "6": {
+    "ac_no": 6,
+    "ac_name": "Thrizino-Buragaon",
+    "district": "West Kameng",
+    "region": "Western Belt",
+    "pc_name": "Arunachal West",
+    "y2019": {
+      "winner": "Kumsi Sidisow",
+      "party": "BJP"
+    },
+    "y2024": {
+      "winner": "Tenzin Nyima Glow",
+      "party": "IND"
+    }
+  },
+  "7": {
+    "ac_no": 7,
+    "ac_name": "Bomdila",
+    "district": "West Kameng",
+    "region": "Western Belt",
+    "pc_name": "Arunachal West",
+    "y2019": {
+      "winner": "Dongru Siongju",
+      "party": "JD(U)"
+    },
+    "y2024": {
+      "winner": "Dongru Siongju",
+      "party": "BJP"
+    }
+  },
+  "8": {
+    "ac_no": 8,
+    "ac_name": "Bameng",
+    "district": "East Kameng",
+    "region": "Western Belt",
+    "pc_name": "Arunachal West",
+    "y2019": {
+      "winner": "Goruk Pordung",
+      "party": "BJP"
+    },
+    "y2024": {
+      "winner": "Kumar Waii",
+      "party": "INC"
+    }
+  },
+  "9": {
+    "ac_no": 9,
+    "ac_name": "Chayangtajo",
+    "district": "East Kameng",
+    "region": "Western Belt",
+    "pc_name": "Arunachal West",
+    "y2019": {
+      "winner": "Hayeng Mangfi",
+      "party": "JD(U)"
+    },
+    "y2024": {
+      "winner": "Hayeng Mangfi",
+      "party": "BJP"
+    }
+  },
+  "10": {
+    "ac_no": 10,
+    "ac_name": "Seppa East",
+    "district": "East Kameng",
+    "region": "Western Belt",
+    "pc_name": "Arunachal West",
+    "y2019": {
+      "winner": "Tapuk Taku",
+      "party": "NPP"
+    },
+    "y2024": {
+      "winner": "Ealing Tallang",
+      "party": "BJP"
+    }
+  },
+  "11": {
+    "ac_no": 11,
+    "ac_name": "Seppa West",
+    "district": "East Kameng",
+    "region": "Western Belt",
+    "pc_name": "Arunachal West",
+    "y2019": {
+      "winner": "Mama Natung",
+      "party": "BJP"
+    },
+    "y2024": {
+      "winner": "Mama Natung",
+      "party": "BJP"
+    }
+  },
+  "12": {
+    "ac_no": 12,
+    "ac_name": "Pakke-Kessang",
+    "district": "Pakke-Kessang",
+    "region": "Western Belt",
+    "pc_name": "Arunachal West",
+    "y2019": {
+      "winner": "Biyuram Wahge",
+      "party": "BJP"
+    },
+    "y2024": {
+      "winner": "Biyuram Wahge",
+      "party": "BJP"
+    }
+  },
+  "13": {
+    "ac_no": 13,
+    "ac_name": "Itanagar",
+    "district": "Papum Pare",
+    "region": "Capital & Subansiri",
+    "pc_name": "Arunachal West",
+    "y2019": {
+      "winner": "Techi Kaso",
+      "party": "JD(U)"
+    },
+    "y2024": {
+      "winner": "Techi Kaso",
+      "party": "BJP"
+    }
+  },
+  "14": {
+    "ac_no": 14,
+    "ac_name": "Doimukh",
+    "district": "Papum Pare",
+    "region": "Capital & Subansiri",
+    "pc_name": "Arunachal West",
+    "y2019": {
+      "winner": "Tana Hali Tara",
+      "party": "BJP"
+    },
+    "y2024": {
+      "winner": "Nabam Vivek",
+      "party": "Peoples Party of Arunachal"
+    }
+  },
+  "15": {
+    "ac_no": 15,
+    "ac_name": "Sagalee",
+    "district": "Papum Pare",
+    "region": "Capital & Subansiri",
+    "pc_name": "Arunachal West",
+    "y2019": {
+      "winner": "Nabam Tuki",
+      "party": "INC"
+    },
+    "y2024": {
+      "winner": "--",
+      "party": "IND"
+    }
+  },
+  "16": {
+    "ac_no": 16,
+    "ac_name": "Yachuli",
+    "district": "Lower Subansiri",
+    "region": "Capital & Subansiri",
+    "pc_name": "Arunachal West",
+    "y2019": {
+      "winner": "Taba Tedir",
+      "party": "BJP"
+    },
+    "y2024": {
+      "winner": "Toko Tatung",
+      "party": "NCP"
+    }
+  },
+  "17": {
+    "ac_no": 17,
+    "ac_name": "Ziro-Hapoli",
+    "district": "Lower Subansiri",
+    "region": "Capital & Subansiri",
+    "pc_name": "Arunachal West",
+    "y2019": {
+      "winner": "Tage Taki",
+      "party": "BJP"
+    },
+    "y2024": {
+      "winner": "Hage Appa",
+      "party": "BJP"
+    }
+  },
+  "18": {
+    "ac_no": 18,
+    "ac_name": "Palin",
+    "district": "Kra Daadi",
+    "region": "Capital & Subansiri",
+    "pc_name": "Arunachal West",
+    "y2019": {
+      "winner": "Balo Raja",
+      "party": "BJP"
+    },
+    "y2024": {
+      "winner": "Balo Raja",
+      "party": "BJP"
+    }
+  },
+  "19": {
+    "ac_no": 19,
+    "ac_name": "Nyapin",
+    "district": "Kurung Kumey",
+    "region": "Capital & Subansiri",
+    "pc_name": "Arunachal West",
+    "y2019": {
+      "winner": "Bamang Felix",
+      "party": "BJP"
+    },
+    "y2024": {
+      "winner": "Tai Nikio",
+      "party": "BJP"
+    }
+  },
+  "20": {
+    "ac_no": 20,
+    "ac_name": "Tali",
+    "district": "Kra Daadi",
+    "region": "Capital & Subansiri",
+    "pc_name": "Arunachal West",
+    "y2019": {
+      "winner": "Jikke Tako",
+      "party": "JD(U)"
+    },
+    "y2024": {
+      "winner": "Jikke Tako",
+      "party": "BJP"
+    }
+  },
+  "21": {
+    "ac_no": 21,
+    "ac_name": "Koloriang",
+    "district": "Kurung Kumey",
+    "region": "Capital & Subansiri",
+    "pc_name": "Arunachal West",
+    "y2019": {
+      "winner": "Lokam Tassar",
+      "party": "BJP"
+    },
+    "y2024": {
+      "winner": "Pani Taram",
+      "party": "BJP"
+    }
+  },
+  "22": {
+    "ac_no": 22,
+    "ac_name": "Nacho",
+    "district": "Upper Subansiri",
+    "region": "Capital & Subansiri",
+    "pc_name": "Arunachal West",
+    "y2019": {
+      "winner": "Nakap Nalo",
+      "party": "BJP"
+    },
+    "y2024": {
+      "winner": "Nakap Nalo",
+      "party": "BJP"
+    }
+  },
+  "23": {
+    "ac_no": 23,
+    "ac_name": "Taliha",
+    "district": "Upper Subansiri",
+    "region": "Capital & Subansiri",
+    "pc_name": "Arunachal West",
+    "y2019": {
+      "winner": "Nyato Rigia",
+      "party": "BJP"
+    },
+    "y2024": {
+      "winner": "Nyato Dukam",
+      "party": "BJP"
+    }
+  },
+  "24": {
+    "ac_no": 24,
+    "ac_name": "Daporijo",
+    "district": "Upper Subansiri",
+    "region": "Capital & Subansiri",
+    "pc_name": "Arunachal West",
+    "y2019": {
+      "winner": "Tanya Soki",
+      "party": "BJP"
+    },
+    "y2024": {
+      "winner": "Taniya Soki",
+      "party": "BJP"
+    }
+  },
+  "25": {
+    "ac_no": 25,
+    "ac_name": "Raga",
+    "district": "Kamle",
+    "region": "Capital & Subansiri",
+    "pc_name": "Arunachal West",
+    "y2019": {
+      "winner": "Tarin Dakpe",
+      "party": "NPP"
+    },
+    "y2024": {
+      "winner": "Rotom Tebin",
+      "party": "BJP"
+    }
+  },
+  "26": {
+    "ac_no": 26,
+    "ac_name": "Damporijo",
+    "district": "Upper Subansiri",
+    "region": "Capital & Subansiri",
+    "pc_name": "Arunachal West",
+    "y2019": {
+      "winner": "Rode Bui",
+      "party": "BJP"
+    },
+    "y2024": {
+      "winner": "Rode Bui",
+      "party": "BJP"
+    }
+  },
+  "27": {
+    "ac_no": 27,
+    "ac_name": "Liromoba",
+    "district": "West Siang",
+    "region": "Siang Belt",
+    "pc_name": "Arunachal West",
+    "y2019": {
+      "winner": "Nyamar Karbak",
+      "party": "BJP"
+    },
+    "y2024": {
+      "winner": "Pesi Jilen",
+      "party": "National Peoples Party"
+    }
+  },
+  "28": {
+    "ac_no": 28,
+    "ac_name": "Likabali",
+    "district": "Lower Siang",
+    "region": "Siang Belt",
+    "pc_name": "Arunachal West",
+    "y2019": {
+      "winner": "Kardo Nyigyor",
+      "party": "Peoples Party of Arunachal"
+    },
+    "y2024": {
+      "winner": "Kardo Nyigyor",
+      "party": "BJP"
+    }
+  },
+  "29": {
+    "ac_no": 29,
+    "ac_name": "Basar",
+    "district": "Lepa Rada",
+    "region": "Siang Belt",
+    "pc_name": "Arunachal West",
+    "y2019": {
+      "winner": "Gokar Basar",
+      "party": "NPP"
+    },
+    "y2024": {
+      "winner": "Nyabi Jini Dirchi",
+      "party": "BJP"
+    }
+  },
+  "30": {
+    "ac_no": 30,
+    "ac_name": "Along West",
+    "district": "West Siang",
+    "region": "Siang Belt",
+    "pc_name": "Arunachal West",
+    "y2019": {
+      "winner": "Tumke Bagra",
+      "party": "BJP"
+    },
+    "y2024": {
+      "winner": "Topin Ete",
+      "party": "BJP"
+    }
+  },
+  "31": {
+    "ac_no": 31,
+    "ac_name": "Along East",
+    "district": "West Siang",
+    "region": "Siang Belt",
+    "pc_name": "Arunachal West",
+    "y2019": {
+      "winner": "Kento Jini",
+      "party": "BJP"
+    },
+    "y2024": {
+      "winner": "Kento Jini",
+      "party": "BJP"
+    }
+  },
+  "32": {
+    "ac_no": 32,
+    "ac_name": "Rumgong",
+    "district": "Siang",
+    "region": "Siang Belt",
+    "pc_name": "Arunachal West",
+    "y2019": {
+      "winner": "Talem Taboh",
+      "party": "JD(U)"
+    },
+    "y2024": {
+      "winner": "Talem Taboh",
+      "party": "BJP"
+    }
+  },
+  "33": {
+    "ac_no": 33,
+    "ac_name": "Mechuka",
+    "district": "Shi-Yomi",
+    "region": "Siang Belt",
+    "pc_name": "Arunachal West",
+    "y2019": {
+      "winner": "Pasang Dorjee Sona",
+      "party": "BJP"
+    },
+    "y2024": {
+      "winner": "Pasang Dorjee Sona",
+      "party": "BJP"
+    }
+  },
+  "34": {
+    "ac_no": 34,
+    "ac_name": "Tuting-Yingkiong",
+    "district": "Upper Siang",
+    "region": "Siang Belt",
+    "pc_name": "Arunachal East",
+    "y2019": {
+      "winner": "Sri Alo Libang",
+      "party": "BJP"
+    },
+    "y2024": {
+      "winner": "Alo Libang",
+      "party": "BJP"
+    }
+  },
+  "35": {
+    "ac_no": 35,
+    "ac_name": "Pangin",
+    "district": "Siang",
+    "region": "Siang Belt",
+    "pc_name": "Arunachal East",
+    "y2019": {
+      "winner": "Ojing Tasing",
+      "party": "BJP"
+    },
+    "y2024": {
+      "winner": "Ojing Tasing",
+      "party": "BJP"
+    }
+  },
+  "36": {
+    "ac_no": 36,
+    "ac_name": "Nari-Koyu",
+    "district": "Lower Siang",
+    "region": "Siang Belt",
+    "pc_name": "Arunachal East",
+    "y2019": {
+      "winner": "Kento Rina",
+      "party": "BJP"
+    },
+    "y2024": {
+      "winner": "Tojir Kadu",
+      "party": "BJP"
+    }
+  },
+  "37": {
+    "ac_no": 37,
+    "ac_name": "Pasighat West",
+    "district": "East Siang",
+    "region": "Siang Belt",
+    "pc_name": "Arunachal East",
+    "y2019": {
+      "winner": "Ninong Ering",
+      "party": "INC"
+    },
+    "y2024": {
+      "winner": "Ninong Ering",
+      "party": "BJP"
+    }
+  },
+  "38": {
+    "ac_no": 38,
+    "ac_name": "Pasighat East",
+    "district": "East Siang",
+    "region": "Siang Belt",
+    "pc_name": "Arunachal East",
+    "y2019": {
+      "winner": "Kaling Moyong",
+      "party": "BJP"
+    },
+    "y2024": {
+      "winner": "Tapi Darang",
+      "party": "National Peoples Party"
+    }
+  },
+  "39": {
+    "ac_no": 39,
+    "ac_name": "Mebo",
+    "district": "East Siang",
+    "region": "Siang Belt",
+    "pc_name": "Arunachal East",
+    "y2019": {
+      "winner": "Lombo Tayeng",
+      "party": "INC"
+    },
+    "y2024": {
+      "winner": "Oken Tayeng",
+      "party": "Peoples Party of Arunachal"
+    }
+  },
+  "40": {
+    "ac_no": 40,
+    "ac_name": "Mariyang-Geku",
+    "district": "Upper Siang",
+    "region": "Siang Belt",
+    "pc_name": "Arunachal East",
+    "y2019": {
+      "winner": "Kanggong Taku",
+      "party": "JD(U)"
+    },
+    "y2024": {
+      "winner": "Oni Panyang",
+      "party": "National Peoples Party"
+    }
+  },
+  "41": {
+    "ac_no": 41,
+    "ac_name": "Anini",
+    "district": "Dibang Valley",
+    "region": "Eastern & TCL",
+    "pc_name": "Arunachal East",
+    "y2019": {
+      "winner": "Mopi Mihu",
+      "party": "BJP"
+    },
+    "y2024": {
+      "winner": "Mopi Mihu",
+      "party": "BJP"
+    }
+  },
+  "42": {
+    "ac_no": 42,
+    "ac_name": "Dambuk",
+    "district": "Lower Dibang Valley",
+    "region": "Eastern & TCL",
+    "pc_name": "Arunachal East",
+    "y2019": {
+      "winner": "Gum Tayeng",
+      "party": "BJP"
+    },
+    "y2024": {
+      "winner": "Puinnyo Apum",
+      "party": "BJP"
+    }
+  },
+  "43": {
+    "ac_no": 43,
+    "ac_name": "Roing",
+    "district": "Lower Dibang Valley",
+    "region": "Eastern & TCL",
+    "pc_name": "Arunachal East",
+    "y2019": {
+      "winner": "Mutchu Mithi",
+      "party": "NPP"
+    },
+    "y2024": {
+      "winner": "Mutchu Mithi",
+      "party": "BJP"
+    }
+  },
+  "44": {
+    "ac_no": 44,
+    "ac_name": "Tezu",
+    "district": "Lohit",
+    "region": "Eastern & TCL",
+    "pc_name": "Arunachal East",
+    "y2019": {
+      "winner": "Karikho Kri",
+      "party": "IND"
+    },
+    "y2024": {
+      "winner": "Dr. Mohesh Chai",
+      "party": "BJP"
+    }
+  },
+  "45": {
+    "ac_no": 45,
+    "ac_name": "Hayuliang",
+    "district": "Anjaw",
+    "region": "Eastern & TCL",
+    "pc_name": "Arunachal East",
+    "y2019": {
+      "winner": "Dasanglu Pul",
+      "party": "BJP"
+    },
+    "y2024": {
+      "winner": "Dasanglu Pul",
+      "party": "BJP"
+    }
+  },
+  "46": {
+    "ac_no": 46,
+    "ac_name": "Chowkham",
+    "district": "Namsai",
+    "region": "Eastern & TCL",
+    "pc_name": "Arunachal East",
+    "y2019": {
+      "winner": "Chowna Mein",
+      "party": "BJP"
+    },
+    "y2024": {
+      "winner": "Chowna Mein",
+      "party": "BJP"
+    }
+  },
+  "47": {
+    "ac_no": 47,
+    "ac_name": "Namsai",
+    "district": "Namsai",
+    "region": "Eastern & TCL",
+    "pc_name": "Arunachal East",
+    "y2019": {
+      "winner": "Chau Zingnu Namchoom",
+      "party": "BJP"
+    },
+    "y2024": {
+      "winner": "Chau Zingnu Namchoom",
+      "party": "BJP"
+    }
+  },
+  "48": {
+    "ac_no": 48,
+    "ac_name": "Lekang",
+    "district": "Namsai",
+    "region": "Eastern & TCL",
+    "pc_name": "Arunachal East",
+    "y2019": {
+      "winner": "Jummum Ete Deori",
+      "party": "BJP"
+    },
+    "y2024": {
+      "winner": "Likha Soni",
+      "party": "NCP"
+    }
+  },
+  "49": {
+    "ac_no": 49,
+    "ac_name": "Bordumsa-Diyum",
+    "district": "Changlang",
+    "region": "Eastern & TCL",
+    "pc_name": "Arunachal East",
+    "y2019": {
+      "winner": "Somlung Mossang",
+      "party": "IND"
+    },
+    "y2024": {
+      "winner": "Nikh Kamin",
+      "party": "NCP"
+    }
+  },
+  "50": {
+    "ac_no": 50,
+    "ac_name": "Miao",
+    "district": "Changlang",
+    "region": "Eastern & TCL",
+    "pc_name": "Arunachal East",
+    "y2019": {
+      "winner": "Kamlung Mosang",
+      "party": "BJP"
+    },
+    "y2024": {
+      "winner": "Kamlung Mosang",
+      "party": "BJP"
+    }
+  },
+  "51": {
+    "ac_no": 51,
+    "ac_name": "Nampong",
+    "district": "Changlang",
+    "region": "Eastern & TCL",
+    "pc_name": "Arunachal East",
+    "y2019": {
+      "winner": "Laisam Simai",
+      "party": "BJP"
+    },
+    "y2024": {
+      "winner": "Laisam Simai",
+      "party": "IND"
+    }
+  },
+  "52": {
+    "ac_no": 52,
+    "ac_name": "Changlang South",
+    "district": "Changlang",
+    "region": "Eastern & TCL",
+    "pc_name": "Arunachal East",
+    "y2019": {
+      "winner": "Phosum Khimhun",
+      "party": "BJP"
+    },
+    "y2024": {
+      "winner": "Hamjong Tangha",
+      "party": "BJP"
+    }
+  },
+  "53": {
+    "ac_no": 53,
+    "ac_name": "Changlang North",
+    "district": "Changlang",
+    "region": "Eastern & TCL",
+    "pc_name": "Arunachal East",
+    "y2019": {
+      "winner": "Tesam Pongte",
+      "party": "BJP"
+    },
+    "y2024": {
+      "winner": "Tesam Pongte",
+      "party": "BJP"
+    }
+  },
+  "54": {
+    "ac_no": 54,
+    "ac_name": "Namsang",
+    "district": "Tirap",
+    "region": "Eastern & TCL",
+    "pc_name": "Arunachal East",
+    "y2019": {
+      "winner": "Wangki Lowang",
+      "party": "BJP"
+    },
+    "y2024": {
+      "winner": "Wangki Lowang",
+      "party": "BJP"
+    }
+  },
+  "55": {
+    "ac_no": 55,
+    "ac_name": "Khonsa East",
+    "district": "Tirap",
+    "region": "Eastern & TCL",
+    "pc_name": "Arunachal East",
+    "y2019": {
+      "winner": "Wanglam Sawin",
+      "party": "BJP"
+    },
+    "y2024": {
+      "winner": "Wanglam Sawin",
+      "party": "IND"
+    }
+  },
+  "56": {
+    "ac_no": 56,
+    "ac_name": "Khonsa West",
+    "district": "Tirap",
+    "region": "Eastern & TCL",
+    "pc_name": "Arunachal East",
+    "y2019": {
+      "winner": "Tirong Aboh",
+      "party": "NPP"
+    },
+    "y2024": {
+      "winner": "Chakat Aboh",
+      "party": "BJP"
+    }
+  },
+  "57": {
+    "ac_no": 57,
+    "ac_name": "Borduria-Bogapani",
+    "district": "Tirap",
+    "region": "Eastern & TCL",
+    "pc_name": "Arunachal East",
+    "y2019": {
+      "winner": "Wanglin Lowangdong",
+      "party": "INC"
+    },
+    "y2024": {
+      "winner": "Wanglin Lowangdong",
+      "party": "BJP"
+    }
+  },
+  "58": {
+    "ac_no": 58,
+    "ac_name": "Kanubari",
+    "district": "Longding",
+    "region": "Eastern & TCL",
+    "pc_name": "Arunachal East",
+    "y2019": {
+      "winner": "Gabriel Denwang Wangsu",
+      "party": "BJP"
+    },
+    "y2024": {
+      "winner": "Gabriel Denwang Wangsu",
+      "party": "BJP"
+    }
+  },
+  "59": {
+    "ac_no": 59,
+    "ac_name": "Longding-Pumao",
+    "district": "Longding",
+    "region": "Eastern & TCL",
+    "pc_name": "Arunachal East",
+    "y2019": {
+      "winner": "Tanpho Wangnaw",
+      "party": "BJP"
+    },
+    "y2024": {
+      "winner": "Thangwang Wangham",
+      "party": "National Peoples Party"
+    }
+  },
+  "60": {
+    "ac_no": 60,
+    "ac_name": "Pongchau-Wakka",
+    "district": "Longding",
+    "region": "Eastern & TCL",
+    "pc_name": "Arunachal East",
+    "y2019": {
+      "winner": "Honchun Ngandam",
+      "party": "BJP"
+    },
+    "y2024": {
+      "winner": "Honchun Ngandam",
+      "party": "BJP"
+    }
+  }
+}

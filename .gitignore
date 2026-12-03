@@ -4,6 +4,7 @@ telemetry.db
 *.db-journal
 *.sqlite3
 uploads/
+downloads/
 data/
 *.pdf
 

@@ -359,17 +359,14 @@
             <i data-lucide="vote" class="w-6 h-6 sm:w-7 sm:h-7 text-amber-300"></i>
           </div>
           <div>
-            <h1 class="text-base sm:text-xl font-bold tracking-tight flex items-center gap-1.5 sm:gap-2">
-              <span class="truncate max-w-[130px] sm:max-w-none">Manipur Voter</span>
-              <span class="hidden md:inline text-xs bg-emerald-500/30 text-emerald-200 border border-emerald-400/40 px-2 py-0.5 rounded-full font-medium">Free & FOSS</span>
-              <span class="text-[9px] text-amber-200 bg-amber-400/20 px-1.5 py-0.5 rounded border border-amber-300/30 sm:hidden font-medium">Dev (NERIST)</span>
+            <h1 class="text-base sm:text-xl font-bold tracking-tight">
+              <span id="appBrandTitle" class="truncate max-w-[140px] sm:max-w-none">Manipur Voter</span>
             </h1>
-            <p class="text-xs text-emerald-100 dark:text-zinc-400 hidden sm:block">A Civic-Tech Research Initiative Developed by Dev of NERIST</p>
           </div>
         </div>
 
         <!-- Navigation Tabs & Theme Toggle -->
-        <div class="flex items-center gap-1.5 sm:gap-3 min-w-0">
+        <div class="flex items-center gap-1.5 sm:gap-2.5 min-w-0">
           <nav class="hidden sm:flex space-x-1 sm:space-x-2 overflow-x-auto no-scrollbar py-1">
             <button onclick="switchTab('search')" id="tabBtn-search" class="nav-tab px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-medium transition flex items-center gap-1 sm:gap-1.5 bg-white/20 text-white shrink-0">
               <i data-lucide="search" class="w-3.5 h-3.5 sm:w-4 sm:h-4"></i>
@@ -384,8 +381,8 @@
               <i data-lucide="landmark" class="w-3.5 h-3.5 sm:w-4 sm:h-4"></i>
               <span>Constituencies (60)</span>
             </button>
-            <button onclick="switchTab('election')" id="tabBtn-election" class="nav-tab px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-medium transition flex items-center gap-1 sm:gap-1.5 text-amber-200 hover:bg-white/10 shrink-0">
-              <i data-lucide="bar-chart-3" class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-300"></i>
+            <button onclick="switchTab('election')" id="tabBtn-election" class="nav-tab px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-medium transition flex items-center gap-1 sm:gap-1.5 text-amber-200 hover:bg-white/10 shrink-0 whitespace-nowrap">
+              <i data-lucide="bar-chart-3" class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-300 shrink-0"></i>
               <span>Election Intel</span>
             </button>
           </nav>
@@ -474,14 +471,14 @@
                 <div class="beam-line"></div>
               </div>
               
-              <!-- Floating Google-Style Auto-Suggestion Dropdown -->
+              <!-- Floating Google-Style Auto-Suggestion Dropdown (Compact & Non-Blocking) -->
               <div id="searchSuggestionsBox" 
-                   class="hidden absolute left-0 right-0 top-full mt-1.5 bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-2xl shadow-2xl z-50 overflow-hidden divide-y divide-slate-100 dark:divide-zinc-800 max-h-84 overflow-y-auto">
+                   class="hidden absolute left-0 right-0 top-full mt-1.5 bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-2xl shadow-2xl z-50 overflow-hidden divide-y divide-slate-100 dark:divide-zinc-800 max-h-56 overflow-y-auto">
               </div>
 
-              <!-- Floating Recent Searches Dropdown -->
+              <!-- Floating Recent Searches Dropdown (Dismisses cleanly on Search click, Enter, or outside tap) -->
               <div id="recentSearchesBox" 
-                   class="hidden absolute left-0 right-0 top-full mt-1.5 bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-2xl shadow-2xl z-40 overflow-hidden p-2">
+                   class="hidden absolute left-0 right-0 top-full mt-1.5 bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-2xl shadow-2xl z-40 overflow-hidden p-2 max-h-64 overflow-y-auto">
               </div>
             </form>
           </div>
@@ -540,7 +537,7 @@
               <button onclick="clearSearchFilters()" class="px-3.5 py-2 border border-slate-200 dark:border-zinc-700 text-slate-600 dark:text-zinc-300 hover:bg-slate-50 dark:hover:bg-zinc-800 text-xs font-semibold rounded-xl transition">
                 Clear Filters
               </button>
-              <button onclick="executeSearch(1)" class="flex-1 sm:flex-initial px-6 py-2 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-semibold text-xs rounded-xl shadow transition flex items-center justify-center gap-1.5">
+              <button type="button" onclick="executeSearch(1, true)" class="flex-1 sm:flex-initial px-6 py-2 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-semibold text-xs rounded-xl shadow transition flex items-center justify-center gap-1.5">
                 <i data-lucide="search" class="w-3.5 h-3.5"></i>
                 <span>Search Voters</span>
               </button>
@@ -561,10 +558,13 @@
         </div>
       </div>
 
-      <!-- Search Results Header -->
-      <div class="flex items-center justify-between">
-        <p id="searchSummary" class="text-sm text-slate-600 font-medium">Displaying registered voters...</p>
-        <div id="paginationControls" class="flex items-center space-x-2"></div>
+      <!-- Google-Style Search Results Showcase Header -->
+      <div id="searchShowcaseBar" class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white dark:bg-zinc-900/70 border border-slate-200 dark:border-zinc-800 rounded-2xl px-4 py-2.5 shadow-2xs">
+        <div class="flex flex-wrap items-center gap-2 min-w-0">
+          <p id="searchSummary" class="text-xs sm:text-sm text-slate-600 dark:text-zinc-300 font-medium">Displaying registered voters...</p>
+          <span id="searchLatencyBadge" class="hidden text-[10px] font-mono px-2 py-0.5 rounded-full bg-slate-100 dark:bg-zinc-800 text-slate-500 dark:text-zinc-400"></span>
+        </div>
+        <div id="paginationControls" class="flex items-center space-x-2 shrink-0"></div>
       </div>
 
       <!-- Results Grid -->
@@ -706,24 +706,57 @@
       </div>
     </div>
 
-    <!-- TAB 3: PDF ELECTORAL ROLL IMPORT -->
+    <!-- TAB 3: LOCALHOST-ONLY ECI ROLL SYNC & PDF IMPORT -->
     <div id="view-upload" class="hidden space-y-6">
-      <div class="bg-white dark:bg-zinc-900 rounded-2xl shadow-sm border border-slate-200 dark:border-zinc-800 p-4 sm:p-6 max-w-3xl mx-auto transition-colors">
-        <div class="text-center space-y-2 mb-6">
-          <div class="w-12 h-12 bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 rounded-2xl flex items-center justify-center mx-auto">
-            <i data-lucide="file-text" class="w-6 h-6"></i>
+      <div class="bg-white dark:bg-zinc-900 rounded-2xl shadow-sm border border-slate-200 dark:border-zinc-800 p-4 sm:p-6 max-w-4xl mx-auto space-y-6 transition-colors">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-slate-100 dark:border-zinc-800 pb-4">
+          <div>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700">Localhost Only</span>
+            <h2 class="text-xl font-bold text-slate-800 dark:text-white mt-1">Multi-State ECI Roll Manager &amp; PDF Import</h2>
+            <p class="text-xs text-slate-500 dark:text-zinc-400">Browse live ECI parts (`S02` Arunachal Pradesh), open ECI CAPTCHA download, and batch-ingest PDFs into `voters.db`.</p>
           </div>
-          <h2 class="text-xl font-bold text-slate-800 dark:text-white">Import CEO Manipur Electoral Roll PDF</h2>
-          <p class="text-sm text-slate-500 dark:text-zinc-400">Upload official PDF rolls downloaded from ceomanipur.nic.in to ingest into your local searchable database.</p>
+          <a href="https://voters.eci.gov.in/download-eroll?stateCode=S02" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold inline-flex items-center gap-1.5 shrink-0">
+            <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+            <span>Open ECI S02 Download</span>
+          </a>
         </div>
 
-        <!-- Upload Drop Zone -->
-        <div id="dropZone" class="border-2 border-dashed border-emerald-300 dark:border-emerald-700/60 hover:border-emerald-500 dark:hover:border-emerald-500 rounded-2xl p-8 text-center bg-emerald-50/40 dark:bg-emerald-950/20 cursor-pointer transition"
+        <!-- Live ECI Part Browser -->
+        <div class="p-4 rounded-2xl bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-zinc-300">Live ECI Constituency &amp; Part Browser</h3>
+            <div class="flex items-center gap-2 text-xs">
+              <select id="localEciState" onchange="loadLocalEciAcs()" class="px-2.5 py-1.5 rounded-xl bg-white dark:bg-zinc-900 border border-slate-300 dark:border-zinc-700 font-semibold">
+                <option value="S02">S02 - Arunachal Pradesh</option>
+                <option value="S14">S14 - Manipur</option>
+              </select>
+              <select id="localEciAc" onchange="loadLocalEciParts()" class="px-2.5 py-1.5 rounded-xl bg-white dark:bg-zinc-900 border border-slate-300 dark:border-zinc-700 font-semibold max-w-[220px]"></select>
+            </div>
+          </div>
+          <div id="localEciPartsList" class="text-xs text-slate-500 dark:text-zinc-400 max-h-40 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1.5"></div>
+        </div>
+
+        <!-- Batch Folder Ingest -->
+        <div class="p-4 rounded-2xl bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 space-y-2.5">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-zinc-300">Batch Ingest Downloaded PDF Folder</h3>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input type="text" id="localFolderInput" placeholder="e.g. C:\Users\Richard Konsam\Downloads\ar_rolls" class="flex-1 px-3 py-2 rounded-xl bg-white dark:bg-zinc-900 border border-slate-300 dark:border-zinc-700 text-xs" />
+            <select id="localFolderState" class="px-3 py-2 rounded-xl bg-white dark:bg-zinc-900 border border-slate-300 dark:border-zinc-700 text-xs font-bold">
+              <option value="AR">State: Arunachal (AR)</option>
+              <option value="MN">State: Manipur (MN)</option>
+            </select>
+            <button type="button" onclick="ingestLocalFolder()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer">Ingest Folder</button>
+          </div>
+          <div id="localFolderStatus" class="hidden text-xs p-2.5 rounded-xl"></div>
+        </div>
+
+        <!-- Single PDF Drop Zone -->
+        <div id="dropZone" class="border-2 border-dashed border-emerald-300 dark:border-emerald-700/60 hover:border-emerald-500 dark:hover:border-emerald-500 rounded-2xl p-6 text-center bg-emerald-50/40 dark:bg-emerald-950/20 cursor-pointer transition"
              onclick="document.getElementById('pdfFileInput').click()">
           <input type="file" id="pdfFileInput" accept=".pdf" class="hidden" onchange="handleFileSelected(this.files[0])">
-          <i data-lucide="upload-cloud" class="w-12 h-12 text-emerald-600 dark:text-emerald-400 mx-auto mb-3"></i>
-          <p class="text-sm font-semibold text-slate-700 dark:text-zinc-200">Click to select or drag and drop Electoral Roll PDF</p>
-          <p class="text-xs text-slate-500 dark:text-zinc-400 mt-1">Accepts standard ECI PDF format (Mother roll / Draft roll)</p>
+          <i data-lucide="upload-cloud" class="w-10 h-10 text-emerald-600 dark:text-emerald-400 mx-auto mb-2"></i>
+          <p class="text-sm font-semibold text-slate-700 dark:text-zinc-200">Click to select or drag and drop single Electoral Roll PDF</p>
+          <p class="text-xs text-slate-500 dark:text-zinc-400 mt-1">Ingests into the currently selected state (`MN` or `AR`)</p>
         </div>
 
         <div id="uploadStatus" class="mt-4 hidden p-4 rounded-xl text-sm"></div>
@@ -2257,6 +2290,7 @@
   <script>
     // State management
     let state = {
+      currentState: 'MN',
       constituencies: [],
       currentPage: 1,
       selectedAcNo: null,
@@ -2266,7 +2300,7 @@
       activeMapData: null
     };
 
-    // Recent Searches Management
+    // Recent Searches Management (Compact Non-Blocking Chip Strip)
     function getRecentSearches() {
       try {
         return JSON.parse(localStorage.getItem('manipur_recent_searches') || '[]');
@@ -2314,7 +2348,7 @@
       box.innerHTML = `
         <div class="flex items-center justify-between px-3 py-1.5 text-xs text-slate-400 dark:text-zinc-400 font-semibold border-b border-slate-100 dark:border-zinc-800">
           <span class="flex items-center gap-1.5"><i data-lucide="history" class="w-3.5 h-3.5 text-slate-400 dark:text-zinc-400"></i> Recent Searches</span>
-          <button onclick="clearRecentSearches()" class="text-[10px] text-rose-600 dark:text-rose-400 hover:underline cursor-pointer">Clear All</button>
+          <button type="button" onclick="clearRecentSearches()" class="text-[10px] text-rose-600 dark:text-rose-400 hover:underline cursor-pointer">Clear All</button>
         </div>
         <div class="py-1">
           ${list.map((term, idx) => `
@@ -2339,10 +2373,13 @@
 
     function selectRecentSearch(term) {
       const input = document.getElementById('searchQuery');
-      if (input) input.value = term;
+      if (input) {
+        input.value = term;
+        input.blur();
+      }
       const box = document.getElementById('recentSearchesBox');
       if (box) box.classList.add('hidden');
-      executeSearch(1);
+      executeSearch(1, true);
     }
 
     function handleSearchFocus() {
@@ -2635,6 +2672,7 @@
     document.addEventListener("DOMContentLoaded", () => {
       initTheme();
       lucide.createIcons();
+
       // Concurrent non-blocking parallel initialization: search loads instantly!
       fetchStats();
       fetchConstituencies();
@@ -2715,6 +2753,10 @@
         loadElectionIntel();
       } else if (tab === 'rapid') {
         initRapidDownloader();
+      } else if (tab === 'upload') {
+        if (typeof loadLocalEciAcs === 'function' && _localEciAcList.length === 0) {
+          loadLocalEciAcs();
+        }
       } else if (tab === 'nerist') {
         const passkey = localStorage.getItem('nerist_portal_passkey') || '';
         if (passkey !== 'nowyouseeme') {
@@ -2729,7 +2771,7 @@
 
     async function fetchStats() {
       try {
-        const res = await fetch('/api/stats');
+        const res = await fetch(`/api/stats?state=${encodeURIComponent(state.currentState || 'MN')}`);
         const data = await res.json();
         if (data.total_voters != null) {
           document.getElementById('stat-total-voters').innerText = Number(data.total_voters).toLocaleString();
@@ -2758,11 +2800,11 @@
 
     async function fetchConstituencies() {
       try {
-        const res = await fetch('/api/constituencies');
+        const res = await fetch(`/api/constituencies?state=${encodeURIComponent(state.currentState || 'MN')}`);
         state.constituencies = await res.json();
         
         const filterSelect = document.getElementById('filterAC');
-        filterSelect.innerHTML = '<option value="" class="bg-white dark:bg-zinc-800 text-slate-900 dark:text-zinc-100">All 60 Constituencies</option>';
+        filterSelect.innerHTML = `<option value="" class="bg-white dark:bg-zinc-800 text-slate-900 dark:text-zinc-100">All ${state.constituencies.length || 60} Constituencies</option>`;
         state.constituencies.forEach(ac => {
           const opt = document.createElement('option');
           opt.value = ac.ac_no;
@@ -2770,6 +2812,7 @@
           opt.innerText = `${ac.ac_no} - ${ac.ac_name} (${ac.district})`;
           filterSelect.appendChild(opt);
         });
+        if (typeof renderConstituencies === 'function') renderConstituencies();
       } catch (e) {
         console.error("Constituencies fetch error:", e);
       }
@@ -2832,7 +2875,12 @@
       const start = ((data.page - 1) * data.limit) + 1;
       const end = Math.min(data.page * data.limit, data.total);
       if (summary) {
-        summary.innerHTML = `Displaying <span class="font-bold text-slate-800 dark:text-zinc-200">${start.toLocaleString()} - ${end.toLocaleString()}</span> of <span class="font-bold text-emerald-700 dark:text-emerald-400">${data.total.toLocaleString()}</span> voters`;
+        summary.innerHTML = `About <span class="font-bold text-emerald-700 dark:text-emerald-400">${data.total.toLocaleString()}</span> results <span class="text-slate-400 font-normal">(${start.toLocaleString()}–${end.toLocaleString()})</span>`;
+      }
+      const latEl = document.getElementById('searchLatencyBadge');
+      if (latEl && data._elapsedMs != null) {
+        latEl.innerText = `${(data._elapsedMs / 1000).toFixed(2)}s`;
+        latEl.classList.remove('hidden');
       }
 
       renderPagination(data);
@@ -2854,16 +2902,20 @@
 
       grid.innerHTML = didYouMeanBanner + data.results.map((voter, idx) => {
         const isDeleted = voter.status === 'DELETED';
+        const isTopMatch = (idx === 0 && data.page === 1 && state.lastTypedQuery);
         const genderLabel = voter.gender === 'M' ? 'Male' : (voter.gender === 'F' ? 'Female' : 'Other');
         const safeName = (voter.name || '').replace(/'/g, "\\'");
 
         return `
-          <div class="bg-white dark:bg-zinc-900 rounded-2xl border ${isDeleted ? 'border-rose-200 dark:border-rose-900/50 bg-rose-50/20 dark:bg-rose-950/20' : 'border-slate-200 dark:border-zinc-800'} hover:border-emerald-500 dark:hover:border-emerald-500 hover:shadow-md transition p-4 flex flex-col justify-between space-y-3">
+          <div class="bg-white dark:bg-zinc-900 rounded-2xl border ${isTopMatch ? 'border-emerald-500 ring-1 ring-emerald-500/30 shadow-md' : (isDeleted ? 'border-rose-200 dark:border-rose-900/50 bg-rose-50/20 dark:bg-rose-950/20' : 'border-slate-200 dark:border-zinc-800')} hover:border-emerald-500 dark:hover:border-emerald-500 hover:shadow-md transition p-4 flex flex-col justify-between space-y-3">
             <div>
               <div class="flex items-start justify-between gap-2">
-                <span class="font-mono text-xs font-bold px-2 py-0.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
-                  ${voter.epic_no || 'N/A'}
-                </span>
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="font-mono text-xs font-bold px-2 py-0.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                    ${voter.epic_no || 'N/A'}
+                  </span>
+                  ${isTopMatch ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-700">Top Match</span>' : ''}
+                </div>
                 <div>
                   ${isDeleted
                     ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-100 dark:bg-rose-900/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800">DELETED</span>'
@@ -3110,9 +3162,10 @@
       }
     });
 
-    async function executeSearch(page = 1) {
+    async function executeSearch(page = 1, shouldScroll = false) {
       state.currentPage = page;
-      const q = document.getElementById('searchQuery').value.trim();
+      const inputEl = document.getElementById('searchQuery');
+      const q = inputEl ? inputEl.value.trim() : '';
       state.lastTypedQuery = q;
 
       const box = document.getElementById('searchSuggestionsBox');
@@ -3120,6 +3173,9 @@
       const recentBox = document.getElementById('recentSearchesBox');
       if (recentBox) recentBox.classList.add('hidden');
       if (q) saveRecentSearch(q);
+      if (shouldScroll && inputEl && window.innerWidth < 768) {
+        inputEl.blur();
+      }
 
       const clearBtn = document.getElementById('searchClearBtn');
       if (clearBtn) {
@@ -3132,7 +3188,7 @@
       const min_age = document.getElementById('filterMinAge') ? document.getElementById('filterMinAge').value : '';
       const max_age = document.getElementById('filterMaxAge') ? document.getElementById('filterMaxAge').value : '';
 
-      const params = new URLSearchParams({ page, limit: 18 });
+      const params = new URLSearchParams({ page, limit: 18, state: state.currentState || 'MN' });
       if (q) params.append('q', q);
       if (ac_no) params.append('ac_no', ac_no);
       if (gender) params.append('gender', gender);
@@ -3143,11 +3199,13 @@
       grid.innerHTML = '<div class="col-span-full py-12 text-center text-slate-400"><i data-lucide="loader-2" class="w-8 h-8 animate-spin mx-auto mb-2 text-emerald-600"></i><p>Searching voters...</p></div>';
       lucide.createIcons();
 
+      const t0 = performance.now();
       let data;
       try {
         const res = await fetch(`/api/search?${params}`);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         data = await res.json();
+        data._elapsedMs = Math.max(1, Math.round(performance.now() - t0));
       } catch (e) {
         console.error("Search fetch error:", e);
         grid.innerHTML = '<div class="col-span-full py-8 text-center text-rose-500">Failed to load voters. Please verify backend is running.</div>';
@@ -3156,6 +3214,9 @@
 
       try {
         renderResults(data);
+        if (shouldScroll && window.innerWidth < 768) {
+          document.getElementById('searchShowcaseBar')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
       } catch (e) {
         console.error("Render error:", e);
         grid.innerHTML = `<div class="col-span-full py-8 text-center text-rose-500">Error rendering results: ${e.message}</div>`;
@@ -5284,9 +5345,9 @@
       state.activeModalAc = ac_no;
       pushModalHistory('ac');
       try {
-        const res = await fetch(`/api/constituency/${ac_no}`);
+        const res = await fetch(`/api/constituency/${ac_no}?state=${encodeURIComponent(state.currentState || 'MN')}`);
         const data = await res.json();
-        const c = data.constituency;
+        const c = data.constituency || data.ac;
 
         document.getElementById('acModalBadge').innerText = `AC #${c.ac_no}`;
         document.getElementById('acModalTitle').innerText = `${c.ac_no}. ${c.ac_name}`;
@@ -5353,6 +5414,74 @@
       executeSearch(1);
     }
 
+    let _localEciAcList = [];
+    async function loadLocalEciAcs() {
+      const stCode = document.getElementById('localEciState')?.value || 'S02';
+      const acSel = document.getElementById('localEciAc');
+      const partsEl = document.getElementById('localEciPartsList');
+      if (!acSel) return;
+      acSel.innerHTML = '<option>Loading ACs...</option>';
+      if (partsEl) partsEl.innerHTML = '';
+      try {
+        const res = await fetch(`/api/local/eci/constituencies?state_code=${encodeURIComponent(stCode)}`);
+        if (!res.ok) return;
+        _localEciAcList = (await res.json()).sort((a, b) => a.asmblyNo - b.asmblyNo);
+        acSel.innerHTML = _localEciAcList.map(a => `<option value="${a.asmblyNo}" data-dist="${escapeHtml(a.districtCd)}">${a.asmblyNo} - ${escapeHtml(a.asmblyName)}</option>`).join('');
+        loadLocalEciParts();
+      } catch (e) {}
+    }
+
+    async function loadLocalEciParts() {
+      const stCode = document.getElementById('localEciState')?.value || 'S02';
+      const acSel = document.getElementById('localEciAc');
+      const partsEl = document.getElementById('localEciPartsList');
+      if (!acSel || !partsEl) return;
+      const opt = acSel.options[acSel.selectedIndex];
+      const acNo = acSel.value;
+      const distCd = opt?.getAttribute('data-dist') || '';
+      if (!acNo || !distCd) return;
+      partsEl.innerHTML = '<span class="col-span-full">Loading parts from ECI...</span>';
+      try {
+        const res = await fetch(`/api/local/eci/parts?state_code=${encodeURIComponent(stCode)}&district_cd=${encodeURIComponent(distCd)}&ac_no=${encodeURIComponent(acNo)}`);
+        if (!res.ok) return;
+        const data = await res.json();
+        const parts = data.payload || [];
+        partsEl.innerHTML = parts.length
+          ? parts.map(p => `<div class="px-2 py-1 rounded-lg bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 truncate"><strong>#${p.partNumber}</strong> ${escapeHtml(p.partName)}</div>`).join('')
+          : '<span class="col-span-full">No parts returned.</span>';
+      } catch (e) {}
+    }
+
+    async function ingestLocalFolder() {
+      const folder = document.getElementById('localFolderInput')?.value?.trim();
+      const st = document.getElementById('localFolderState')?.value || 'AR';
+      const statusEl = document.getElementById('localFolderStatus');
+      if (!folder || !statusEl) return;
+      statusEl.classList.remove('hidden');
+      statusEl.className = 'text-xs p-2.5 rounded-xl bg-blue-50 text-blue-700 border border-blue-200';
+      statusEl.innerText = 'Scanning folder and parsing PDFs...';
+      try {
+        const res = await fetch('/api/local/ingest-folder', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ folder_path: folder, state: st })
+        });
+        const data = await res.json();
+        if (res.ok && data.success) {
+          statusEl.className = 'text-xs p-2.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200';
+          statusEl.innerText = data.message;
+          fetchStats();
+          fetchConstituencies();
+        } else {
+          statusEl.className = 'text-xs p-2.5 rounded-xl bg-rose-50 text-rose-700 border border-rose-200';
+          statusEl.innerText = data.detail || 'Folder ingest failed.';
+        }
+      } catch (e) {
+        statusEl.className = 'text-xs p-2.5 rounded-xl bg-rose-50 text-rose-700 border border-rose-200';
+        statusEl.innerText = e.message;
+      }
+    }
+
     async function handleFileSelected(file) {
       if (!file) return;
       const status = document.getElementById('uploadStatus');
@@ -5365,7 +5494,7 @@
       formData.append('file', file);
 
       try {
-        const res = await fetch('/api/upload-pdf', {
+        const res = await fetch(`/api/upload-pdf?state=${encodeURIComponent(state.currentState || 'MN')}`, {
           method: 'POST',
           body: formData
         });
