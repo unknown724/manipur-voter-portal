@@ -13,7 +13,7 @@ import json
 import difflib
 import requests
 import urllib.parse
-from typing import Optional, List
+from typing import Optional, List, Dict, Tuple, Any
 from fastapi import FastAPI, UploadFile, File, Query, HTTPException, Body, Header, Request
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse, JSONResponse, Response
@@ -21,6 +21,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from database import get_connection, init_db, update_constituency_stats
 from pdf_parser import parse_electoral_roll_pdf
+from scripts.romanize_indic import romanize_indic, normalize_pdf_indic
 from telemetry import (
     init_telemetry_db,
     extract_client_ip,
@@ -118,11 +119,20 @@ if os.path.exists(AR_AFFIDAVITS_FILE):
     except Exception:
         pass
 
+STATE_ALIASES = {
+    "MN": "MN", "MANIPUR": "MN", "S14": "MN",
+    "AR": "AR", "ARUNACHAL": "AR", "ARUNACHAL PRADESH": "AR", "S02": "AR",
+    "AS": "AS", "ASSAM": "AS", "S03": "AS",
+    "ML": "ML", "MEGHALAYA": "ML", "S15": "ML",
+    "TR": "TR", "TRIPURA": "TR", "S23": "TR",
+    "NL": "NL", "NAGALAND": "NL", "S17": "NL",
+    "MZ": "MZ", "MIZORAM": "MZ", "S16": "MZ",
+    "SK": "SK", "SIKKIM": "SK", "S21": "SK",
+}
+
 def normalize_state(state: Optional[str]) -> str:
     s = (state or "MN").strip().upper()
-    if s in ("AR", "ARUNACHAL", "ARUNACHAL PRADESH", "S02"):
-        return "AR"
-    return "MN"
+    return STATE_ALIASES.get(s, "MN")
 
 # Persistent session dictionary for rapid downloader
 DOWNLOAD_SESSIONS = {}
@@ -173,6 +183,59 @@ async def audit_telemetry_middleware(request: Request, call_next):
 
 _cached_stats = {}
 
+NE_STATE_CATALOG = [
+    {"state": "MN", "name": "Manipur", "eci_code": "S14", "total_acs": 60},
+    {"state": "AR", "name": "Arunachal Pradesh", "eci_code": "S02", "total_acs": 60},
+    {"state": "AS", "name": "Assam", "eci_code": "S03", "total_acs": 126},
+    {"state": "ML", "name": "Meghalaya", "eci_code": "S15", "total_acs": 60},
+    {"state": "TR", "name": "Tripura", "eci_code": "S23", "total_acs": 60},
+    {"state": "NL", "name": "Nagaland", "eci_code": "S17", "total_acs": 60},
+    {"state": "MZ", "name": "Mizoram", "eci_code": "S16", "total_acs": 40},
+    {"state": "SK", "name": "Sikkim", "eci_code": "S21", "total_acs": 32},
+]
+
+@app.get("/api/states")
+def get_states():
+    conn = get_connection()
+    cursor = conn.cursor()
+    cursor.execute("""
+        SELECT COALESCE(state, 'MN') AS st,
+               COUNT(*) AS seeded_acs,
+               COALESCE(SUM(total_voters), 0) AS total_voters,
+               COALESCE(SUM(polling_stations_count), 0) AS polling_stations
+        FROM constituencies
+        GROUP BY COALESCE(state, 'MN')
+    """)
+    const_map = {r["st"]: dict(r) for r in cursor.fetchall()}
+
+    cursor.execute("""
+        SELECT state AS st, COUNT(*) AS ingested_parts
+        FROM roll_ingest_progress
+        WHERE status = 'ingested'
+        GROUP BY state
+    """)
+    prog_map = {r["st"]: r["ingested_parts"] for r in cursor.fetchall()}
+    conn.close()
+
+    results = []
+    for cfg in NE_STATE_CATALOG:
+        st = cfg["state"]
+        cinfo = const_map.get(st, {})
+        ingested_parts = prog_map.get(st, 0)
+        if ingested_parts == 0 and cinfo.get("polling_stations", 0) > 0:
+            ingested_parts = cinfo["polling_stations"]
+        results.append({
+            "state": st,
+            "name": cfg["name"],
+            "eci_code": cfg["eci_code"],
+            "total_acs": cfg["total_acs"],
+            "seeded_acs": cinfo.get("seeded_acs", 0),
+            "ingested_parts": ingested_parts,
+            "total_voters": cinfo.get("total_voters", 0),
+        })
+    return {"states": results}
+
+
 @app.get("/api/stats")
 def get_stats(state: Optional[str] = Query("MN")):
     st = normalize_state(state)
@@ -194,15 +257,16 @@ def get_stats(state: Optional[str] = Query("MN")):
     row = dict(cursor.fetchone() or {})
     conn.close()
 
-    if st == "AR":
+    if st != "MN":
+        cfg = next((c for c in NE_STATE_CATALOG if c["state"] == st), {"name": st, "total_acs": 60})
         total = row.get("total_voters") or 0
         male = row.get("total_male") or 0
         female = row.get("total_female") or 0
         tg = row.get("total_other") or 0
         active_acs = row.get("total_acs") or 0
         _cached_stats[st] = {
-            "state": "AR",
-            "state_name": "Arunachal Pradesh",
+            "state": st,
+            "state_name": cfg["name"],
             "total_voters": total,
             "active_voters": total,
             "deleted_voters": 0,
@@ -211,7 +275,7 @@ def get_stats(state: Optional[str] = Query("MN")):
             "total_other": tg,
             "avg_age": 39.5,
             "active_constituencies": active_acs,
-            "total_constituencies": 60,
+            "total_constituencies": cfg["total_acs"],
         }
         return _cached_stats[st]
 
@@ -439,8 +503,45 @@ def get_name_vocab():
             pass
     return NAME_VOCAB
 
-def expand_phonetic_variants(word: str) -> List[str]:
-    """Expands transliterated Manipur & Arunachal Pradesh name variants (b/v, s/sh, ee/ei, ph/f, oo/u, tsering/tshering, etc.)"""
+STATE_PHONETIC_PAIRS: Dict[str, List[Tuple[str, str]]] = {
+    "AR": [
+        ("ts", "tsh"), ("tsh", "ts"), ("dorjee", "dorji"), ("dorji", "dorjee"),
+        ("gyatso", "giatso"), ("tashi", "thashi"), ("pema", "pemma"), ("nyi", "ni"),
+    ],
+    "AS": [
+        ("sharma", "sarma"), ("sarma", "sharma"), ("gogoi", "gagai"), ("gagai", "gogoi"),
+        ("boro", "bodo"), ("bodo", "boro"), ("kalita", "kolita"), ("kolita", "kalita"),
+        ("barua", "baruah"), ("baruah", "barua"), ("bora", "borah"), ("borah", "bora"),
+        ("narjari", "narzary"), ("narzary", "narjari"), ("choudhury", "chowdhury"), ("chowdhury", "choudhury"),
+        ("das", "dash"), ("dash", "das"), ("roy", "ray"), ("ray", "roy"),
+        ("deb", "dev"), ("dev", "deb"), ("saha", "shaha"), ("shaha", "saha"),
+        ("bhattacharjee", "bhattacharyya"), ("bhattacharyya", "bhattacharjee"),
+        ("bh", "v"), ("ch", "c"), ("j", "z"),
+    ],
+    "ML": [
+        ("lyngdoh", "lingdoh"), ("lingdoh", "lyngdoh"), ("th", "t"), ("ng", "n"),
+    ],
+    "TR": [
+        ("debbarma", "debvarma"), ("datta", "dutta"), ("dutta", "datta"),
+        ("choudhury", "chowdhury"), ("chowdhury", "choudhury"),
+        ("roy", "ray"), ("ray", "roy"), ("das", "dash"), ("dash", "das"),
+        ("deb", "dev"), ("dev", "deb"), ("saha", "shaha"), ("shaha", "saha"),
+        ("bhattacharjee", "bhattacharyya"), ("bhattacharyya", "bhattacharjee"),
+    ],
+    "NL": [
+        ("ts", "tsh"), ("tsh", "ts"), ("zh", "z"), ("konyak", "koniak"), ("jamir", "jameer"),
+    ],
+    "MZ": [
+        ("th", "t"), ("hl", "l"), ("hm", "m"), ("hn", "n"),
+    ],
+    "SK": [
+        ("ts", "tsh"), ("tsh", "ts"), ("bhutia", "bhutiya"), ("bhutiya", "bhutia"),
+        ("rai", "ray"), ("ray", "rai"), ("chh", "ch"),
+    ],
+}
+
+def expand_phonetic_variants(word: str, state: str = "MN") -> List[str]:
+    """Expands transliterated name variants scoped by state without cross-contaminating Manipur rules."""
     w = word.lower().strip()
     variants = {w}
     if 'b' in w:
@@ -462,22 +563,20 @@ def expand_phonetic_variants(word: str) -> List[str]:
         variants.add(w.replace('ph', 'f'))
     if 'oo' in w:
         variants.add(w.replace('oo', 'u'))
-    if 'ts' in w:
-        variants.add(w.replace('ts', 'tsh'))
-    if 'tsh' in w:
-        variants.add(w.replace('tsh', 'ts'))
-    if 'dorj' in w:
-        variants.add(w.replace('dorjee', 'dorji').replace('dorji', 'dorjee'))
+    st = (state or "MN").strip().upper()
+    for src, dst in STATE_PHONETIC_PAIRS.get(st, []):
+        if src in w:
+            variants.add(w.replace(src, dst))
     return list(variants)
 
-def build_fts_query(text: str) -> str:
+def build_fts_query(text: str, state: str = "MN") -> str:
     cleaned = re.sub(r'[^\w\s]', ' ', text)
     tokens = [w for w in cleaned.split() if w]
     if not tokens:
         return '""'
     token_clauses = []
     for t in tokens:
-        vars_list = expand_phonetic_variants(t)
+        vars_list = expand_phonetic_variants(t, state=state)
         if len(vars_list) == 1:
             token_clauses.append(f'"{t}"*')
         else:
@@ -635,7 +734,7 @@ def search_voters(
             sql_base = "SELECT v.* FROM voters v WHERE COALESCE(v.state, 'MN') = ? AND (v.status = 'DELETED' OR v.name LIKE '%DELETED%')"
             params.append(st)
         elif search_text:
-            fts_query = build_fts_query(search_text)
+            fts_query = build_fts_query(search_text, state=st)
             sql_base = """
             SELECT v.* 
             FROM voters_fts f
@@ -740,6 +839,7 @@ def search_voters(
                 did_you_mean = suggested
 
     conn.close()
+    results = [enrich_voter_english(r) for r in results]
 
     try:
         if request is not None:
@@ -765,6 +865,85 @@ def search_voters(
         "results": results
     }
 
+_AC_NAME_CACHE: Dict[Tuple[str, int], str] = {}
+_INDIC_CHAR_RE = re.compile(r"[\u0980-\u09FF]")
+_INDIC_DIGIT_TRANS = str.maketrans("০১২৩৪৫৬৭৮৯", "0123456789")
+_EMBEDDED_REL_RE = re.compile(
+    r"\s+(পিতা[রৰব]\u09bc?\s*নাম|স্বা*মী[রৰব]\u09bc?\s*নাম|মাতৃ[রৰ]\s*নাম|মাতা[রৰব]\u09bc?\s*নাম|অন্যান্য)\s*:\s*",
+)
+_EMBEDDED_HOUSE_RE = re.compile(r"\s+(?:ঘৰ\s*নং|ঘৰৰ\s*নম্বৰ|বাড়[িী]\s*নং|বাড়[িী]র\s*নম্বর)\s*:\s*")
+
+
+def _get_ac_name_map() -> Dict[Tuple[str, int], str]:
+    if not _AC_NAME_CACHE:
+        conn = get_connection()
+        for r in conn.execute("SELECT COALESCE(state, 'MN') AS st, ac_no, ac_name FROM constituencies").fetchall():
+            _AC_NAME_CACHE[(r["st"], int(r["ac_no"]))] = r["ac_name"]
+        conn.close()
+    return _AC_NAME_CACHE
+
+
+def enrich_voter_english(v: Dict[str, Any]) -> Dict[str, Any]:
+    """Ensures non-English roll rows include clean Romanized names, English AC/PS labels, and ASCII house numbers."""
+    st = (v.get("state") or "MN").upper()
+    raw_name = v.get("name") or ""
+    raw_rel = v.get("relative_name") or ""
+    has_indic = bool(_INDIC_CHAR_RE.search(raw_name) or _INDIC_CHAR_RE.search(raw_rel))
+
+    # Split any embedded Indic relation/house label that slipped into `name`
+    if has_indic and not raw_rel:
+        hm = _EMBEDDED_HOUSE_RE.search(raw_name)
+        if hm:
+            h_part = raw_name[hm.end():].strip()
+            raw_name = raw_name[:hm.start()].strip()
+            if not v.get("house_no") or v.get("house_no") == "-":
+                v["house_no"] = h_part
+        rm = _EMBEDDED_REL_RE.search(raw_name)
+        if rm:
+            lbl = rm.group(1)
+            raw_rel = raw_name[rm.end():].strip()
+            raw_name = raw_name[:rm.start()].strip()
+            if "স্বা" in lbl:
+                v["relation_type"] = "Husband"
+            elif "মাত" in lbl:
+                v["relation_type"] = "Mother"
+            elif "অন্য" in lbl:
+                v["relation_type"] = "Others"
+            else:
+                v["relation_type"] = "Father"
+            v["name"] = raw_name
+            v["relative_name"] = raw_rel
+
+    if _INDIC_CHAR_RE.search(raw_name):
+        v["name_en"] = romanize_indic(raw_name)
+    if _INDIC_CHAR_RE.search(raw_rel):
+        v["relative_name_en"] = romanize_indic(raw_rel)
+
+    if v.get("house_no"):
+        h_ascii = str(v["house_no"]).translate(_INDIC_DIGIT_TRANS)
+        if _INDIC_CHAR_RE.search(h_ascii):
+            v["house_no"] = h_ascii
+            v["house_no_en"] = romanize_indic(h_ascii)
+        else:
+            v["house_no"] = h_ascii
+
+    ac_map = _get_ac_name_map()
+    eng_ac = ac_map.get((st, int(v.get("ac_no") or 0)))
+    if eng_ac:
+        if not v.get("ac_name") or _INDIC_CHAR_RE.search(v["ac_name"]):
+            v["ac_name"] = eng_ac
+        ps = v.get("polling_station_name") or ""
+        if _INDIC_CHAR_RE.search(ps) or ps.endswith("()"):
+            v["polling_station_name"] = f"Part {v.get('part_no', '')} - {eng_ac}"
+
+    if st != "MN" and v.get("section_name") == "1-Andro Ward No 1 Loupaochum":
+        v["section_name"] = f"Part {v.get('part_no', '')}"
+
+    if has_indic:
+        v["language_script"] = "Bengali/Assamese"
+    return v
+
+
 @app.get("/api/voter/{voter_id}")
 def get_voter(voter_id: int):
     conn = get_connection()
@@ -774,7 +953,7 @@ def get_voter(voter_id: int):
     conn.close()
     if not row:
         raise HTTPException(status_code=404, detail="Voter not found")
-    return dict(row)
+    return enrich_voter_english(dict(row))
 
 def clean_honorifics(name: str) -> str:
     if not name: return ""
@@ -838,16 +1017,23 @@ def token_similarity(t1: str, t2: str) -> float:
 
     return ratio
 
-def match_person_names(name1: str, name2: str, primary_clan: str = None) -> bool:
+def match_person_names(name1: str, name2: str, primary_clan: str = None, state: str = "MN") -> bool:
     """
-    Deterministically matches individuals across all 60 Manipur Assembly Constituencies
-    covering Meitei (Yumnam + given), Pangal/Muslim, Kuki/Naga, and Gorkha/Nepali naming.
+    Deterministically matches individuals scoped by state (Manipur MN Meitei/Pangal/Kuki/Naga/Gorkha,
+    plus Arunachal/Assam/Meghalaya/Tripura/Nagaland/Mizoram/Sikkim naming conventions).
     """
     w1 = clean_words(name1)
     w2 = clean_words(name2)
     if not w1 or not w2: return False
 
     if "".join(w1) == "".join(w2): return True
+
+    st = (state or "MN").strip().upper()
+    if st != "MN":
+        # Apply state-scoped phonetic equivalence for non-Manipur rolls without affecting MN
+        s_map = dict(STATE_PHONETIC_PAIRS.get(st, []))
+        w1 = [s_map.get(tok.lower(), tok).upper() for tok in w1]
+        w2 = [s_map.get(tok.lower(), tok).upper() for tok in w2]
 
     core1 = filter_core_words(w1)
     core2 = filter_core_words(w2)
@@ -985,6 +1171,7 @@ def get_voter_family(voter_id: int):
         raise HTTPException(status_code=404, detail="Voter not found")
 
     target = dict(target_row)
+    target_state = (target.get("state") or "MN").upper()
     ac_no = target["ac_no"]
     part_no = target["part_no"]
     house_no = target.get("house_no") or ""
@@ -1010,9 +1197,9 @@ def get_voter_family(voter_id: int):
     # -----------------------------------------------------------------
     cursor.execute("""
         SELECT * FROM voters 
-        WHERE ac_no = ? AND part_no = ? AND id != ?
+        WHERE ac_no = ? AND part_no = ? AND COALESCE(state, 'MN') = ? AND id != ?
         ORDER BY age DESC
-    """, (ac_no, part_no, target["id"]))
+    """, (ac_no, part_no, target_state, target["id"]))
     part_rows = [dict(r) for r in cursor.fetchall()]
 
     same_house = []
@@ -2087,7 +2274,7 @@ def get_voter_family(voter_id: int):
             assigned_ids.add(m["id"])
 
     def format_member(m, rel_label):
-        item = dict(m)
+        item = enrich_voter_english(dict(m))
         item["relationship_label"] = rel_label
         item["audit_tier"] = m.get("audit_tier") or ("GOLD_SAME_HOUSEHOLD" if m.get("part_no") == target.get("part_no") else "SILVER_SPLIT_BOOTH")
         return item
@@ -2311,6 +2498,7 @@ def get_voter_family(voter_id: int):
     }
     target["polling_station_geo"] = polling_geo
     target["household_geo"] = polling_geo  # Backward compatibility for any existing callers
+    target = enrich_voter_english(target)
 
     conn.close()
     return {
@@ -3215,8 +3403,59 @@ def api_admin_telemetry_export_csv(
         headers={"Content-Disposition": 'attachment; filename="voter_portal_audit_logs.csv"'},
     )
 
+def _load_state_affidavits(st: str) -> List[Dict[str, Any]]:
+    path = os.path.join(BASE_DIR, f"{st.lower()}_candidate_affidavits.json")
+    if not os.path.exists(path):
+        return []
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        return data if isinstance(data, list) else data.get("records", [])
+    except Exception:
+        return []
+
+
 @app.get("/api/elections/overview")
-def get_elections_overview():
+def get_elections_overview(state: str = Query("MN")):
+    st = normalize_state(state)
+    if st != "MN":
+        conn = get_connection()
+        cur = conn.cursor()
+        cur.execute(
+            "SELECT ac_no, ac_name, district, total_voters, polling_stations_count FROM constituencies WHERE state = ? ORDER BY ac_no",
+            (st,),
+        )
+        rows = [dict(r) for r in cur.fetchall()]
+        conn.close()
+        affs = _load_state_affidavits(st)
+        aff_by_ac_name = {}
+        for a in affs:
+            cname = (a.get("constituency") or "").strip().lower()
+            if cname:
+                aff_by_ac_name.setdefault(cname, []).append(a)
+        acs = []
+        for r in rows:
+            ac_no = r["ac_no"]
+            hist = AR_ELECTION_HISTORY_DATA.get(str(ac_no), {}) if st == "AR" else {}
+            cname = (r["ac_name"] or "").strip().lower()
+            ac_affs = aff_by_ac_name.get(cname, [])
+            acs.append({
+                "ac_no": ac_no,
+                "ac_name": r["ac_name"],
+                "district": r["district"],
+                "region": r["district"],
+                "total_voters": r["total_voters"],
+                "polling_stations_count": r["polling_stations_count"],
+                "y2022": hist.get("y2024") or hist.get("y2019") or {},
+                "affidavits": ac_affs,
+            })
+        return {
+            "state": st,
+            "acs": acs,
+            "total_acs": len(acs),
+            "affidavits_count": len(affs),
+        }
+
     if not ELECTION_HISTORY_DATA:
         raise HTTPException(status_code=404, detail="Election history dataset not loaded")
     aff_by_ac = CANDIDATE_AFFIDAVITS_DATA.get("by_ac_2022", {})
@@ -3378,7 +3617,55 @@ def get_elections_overview():
 
 
 @app.get("/api/elections/ac/{ac_no}")
-def get_election_ac_detail(ac_no: int):
+def get_election_ac_detail(ac_no: int, state: str = Query("MN")):
+    st = normalize_state(state)
+    if st != "MN":
+        conn = get_connection()
+        cur = conn.cursor()
+        cur.execute(
+            "SELECT ac_no, ac_name, district, total_voters, polling_stations_count FROM constituencies WHERE state = ? AND ac_no = ?",
+            (st, ac_no),
+        )
+        c_row = cur.fetchone()
+        if not c_row:
+            conn.close()
+            raise HTTPException(status_code=404, detail=f"AC {ac_no} not found for state {st}")
+        cur.execute(
+            """
+            SELECT part_no,
+                   MAX(polling_station_name) AS polling_station_name,
+                   COUNT(*) AS curr_voters,
+                   SUM(CASE WHEN age BETWEEN 18 AND 29 THEN 1 ELSE 0 END) AS youth_18_29,
+                   SUM(CASE WHEN age BETWEEN 30 AND 49 THEN 1 ELSE 0 END) AS mid_30_49,
+                   SUM(CASE WHEN age >= 50 THEN 1 ELSE 0 END) AS senior_50_plus,
+                   SUM(CASE WHEN gender = 'M' THEN 1 ELSE 0 END) AS male_count,
+                   SUM(CASE WHEN gender = 'F' THEN 1 ELSE 0 END) AS female_count
+            FROM voters
+            WHERE ac_no = ? AND COALESCE(state, 'MN') = ?
+            GROUP BY part_no
+            ORDER BY part_no
+            """,
+            (ac_no, st),
+        )
+        booths = [dict(r) for r in cur.fetchall()]
+        conn.close()
+        hist = AR_ELECTION_HISTORY_DATA.get(str(ac_no), {}) if st == "AR" else {}
+        affs = [
+            a for a in _load_state_affidavits(st)
+            if (a.get("constituency") or "").strip().lower() == (c_row["ac_name"] or "").strip().lower()
+        ]
+        return {
+            "state": st,
+            "ac_no": ac_no,
+            "ac_name": c_row["ac_name"],
+            "district": c_row["district"],
+            "total_voters": c_row["total_voters"],
+            "polling_stations_count": c_row["polling_stations_count"],
+            "history": hist,
+            "affidavits": affs,
+            "booths": booths,
+        }
+
     ac_hist = ELECTION_HISTORY_DATA.get(str(ac_no))
     if not ac_hist:
         raise HTTPException(status_code=404, detail="Election data not found for AC")
@@ -3758,13 +4045,23 @@ def simulate_elections(
     turnout_shift_pct: float = Query(0.0, ge=-20.0, le=20.0),
     target_party: str = Query("BJP"),
     region: str = Query("ALL"),
-    ac_no: Optional[int] = Query(None, ge=1, le=60),
+    ac_no: Optional[int] = Query(None, ge=1, le=126),
+    state: str = Query("MN"),
 ):
     """
     Scenario & Coalition Simulator:
-    Projects AC seat flips (across all 60 ACs or filtered region) and booth-level flips (if ac_no is given)
+    Projects AC seat flips (across all ACs or filtered region) and booth-level flips (if ac_no is given)
     under uniform vote-share swing toward `target_party` and turnout shift.
     """
+    st = normalize_state(state)
+    if st != "MN":
+        return {
+            "state": st,
+            "baseline_seats": {},
+            "projected_seats": {},
+            "flipped_acs": [],
+            "note": f"Form-20 booth series pending upload for {st}.",
+        }
     if not ELECTION_HISTORY_DATA:
         raise HTTPException(status_code=404, detail="Election history dataset not loaded")
 
@@ -4017,74 +4314,25 @@ async def local_ingest_folder(request: Request):
     if not folder_path or not os.path.isdir(folder_path):
         raise HTTPException(status_code=400, detail="Valid local folder path is required.")
 
-    import glob
-    pdfs = sorted(glob.glob(os.path.join(folder_path, "**", "*.pdf"), recursive=True))
-    if not pdfs:
-        return {"success": True, "pdfs_found": 0, "voters_added": 0, "message": "No PDF files found in folder."}
+    from pathlib import Path
+    from scripts.watch_downloads import ingest_directory
 
-    conn = get_connection()
-    cur = conn.cursor()
-    if st == "AR" and AR_ELECTION_HISTORY_DATA:
-        for _, item in AR_ELECTION_HISTORY_DATA.items():
-            cur.execute(
-                "INSERT OR IGNORE INTO constituencies (ac_no, ac_name, district, state) VALUES (?, ?, ?, 'AR')",
-                (item["ac_no"], item["ac_name"], item["district"]),
-            )
-    total_added = 0
-    ac_summary = {}
-    downloads_root = os.path.join(BASE_DIR, "downloads", st)
-    os.makedirs(downloads_root, exist_ok=True)
-
-    for pdf_path in pdfs:
-        try:
-            meta, voters = parse_electoral_roll_pdf(pdf_path)
-            if voters:
-                v0 = voters[0]
-                ac_n = v0.get("ac_no") or meta.get("ac_no") or 0
-                ac_nm = re.sub(r"[^A-Za-z0-9_-]+", "_", (v0.get("ac_name") or meta.get("ac_name") or "Unknown").strip()).strip("_")
-                p_no = v0.get("part_no") or meta.get("part_no") or 0
-                ac_dir = os.path.join(downloads_root, f"AC_{int(ac_n):02d}_{ac_nm}")
-                os.makedirs(ac_dir, exist_ok=True)
-                dest_pdf = os.path.join(ac_dir, f"Part_{int(p_no):03d}.pdf" if p_no else os.path.basename(pdf_path))
-                if os.path.abspath(pdf_path) != os.path.abspath(dest_pdf) and not os.path.exists(dest_pdf):
-                    shutil.copy2(pdf_path, dest_pdf)
-
-            added = 0
-            for v in voters:
-                cur.execute(
-                    """
-                    INSERT OR IGNORE INTO voters (
-                        epic_no, name, relative_name, relation_type, house_no, age, gender,
-                        ac_no, ac_name, part_no, polling_station_name, section_name, state
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                    """,
-                    (
-                        v["epic_no"], v["name"], v["relative_name"], v["relation_type"],
-                        v["house_no"], v["age"], v["gender"], v["ac_no"], v["ac_name"],
-                        v["part_no"], v["polling_station_name"], v["section_name"], st,
-                    ),
-                )
-                if cur.rowcount > 0:
-                    added += 1
-                    total_added += 1
-            if voters:
-                key = f"AC #{v0.get('ac_no')} {v0.get('ac_name')}"
-                ac_summary[key] = ac_summary.get(key, 0) + added
-        except Exception:
-            pass
-    conn.commit()
-    conn.close()
-    update_constituency_stats()
+    summary = ingest_directory(Path(folder_path), st, organize=True)
     global _cached_stats
     _cached_stats.clear()
+    downloads_root = os.path.join(BASE_DIR, "downloads", st)
     return {
         "success": True,
         "state": st,
-        "pdfs_found": len(pdfs),
-        "voters_added": total_added,
+        "pdfs_found": summary.get("files", 0),
+        "voters_added": summary.get("ingested_voters", 0),
+        "scanned_skipped": summary.get("scanned_skipped", 0),
+        "errors": summary.get("errors", 0),
         "organized_folder": downloads_root,
-        "ac_summary": ac_summary,
-        "message": f"Ingested {total_added} new voters from {len(pdfs)} PDFs into state={st} and organized into downloads/{st}/AC_XX_Name/.",
+        "message": (
+            f"Ingested {summary.get('ingested_voters', 0)} voters from "
+            f"{summary.get('files', 0)} PDFs into state={st} (skipped scanned: {summary.get('scanned_skipped', 0)})."
+        ),
     }
 
 # Mount static folder

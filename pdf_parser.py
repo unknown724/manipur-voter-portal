@@ -19,20 +19,21 @@ def extract_metadata_from_header(first_page_text: str) -> Dict[str, Any]:
         "pin_code": "795149"
     }
 
-    # Extract AC No and Name
-    # e.g.: "No. Name and Reservation Status of Assembly Constituency : 7 - ANDRO (GENERAL)"
+    # Extract AC No and Name (English or Assamese/Bengali)
     ac_match = re.search(r'Assembly\s*Constituency\s*[:\-]?\s*(\d+)\s*[-:]?\s*([A-Za-z\s\(\)]+)', first_page_text, re.IGNORECASE)
+    if not ac_match:
+        ac_match = re.search(r'(?:বিধানসভা\s*সমষ্টিৰ|বিধানসভা\s*কেন্দ্র)[^\n:]*[:\-]\s*(\d+)\s*[-:]?\s*([^\n\r]+)', first_page_text)
     if ac_match:
         try:
             metadata["ac_no"] = int(ac_match.group(1).strip())
             name_raw = ac_match.group(2).strip().split('\n')[0].strip()
-            # Clean up (GENERAL), (ST), etc.
-            metadata["ac_name"] = re.sub(r'\s*\([A-Za-z]+\)', '', name_raw).strip().title()
+            # Clean up (GENERAL), (ST), (সাধাৰণ), etc.
+            metadata["ac_name"] = re.sub(r'\s*\([^\)]+\)', '', name_raw).strip().title()
         except Exception:
             pass
 
-    # Extract Part Number
-    part_match = re.search(r'Part\s*(?:No\.?|Number)\s*[:\-]?\s*(\d+)', first_page_text, re.IGNORECASE)
+    # Extract Part Number (English or Assamese/Bengali)
+    part_match = re.search(r'(?:Part\s*(?:No\.?|Number)|খণ্ড\s*নং|অংশ\s*নং)\s*[:\-]?\s*(\d+)', first_page_text, re.IGNORECASE)
     if part_match:
         try:
             metadata["part_no"] = int(part_match.group(1).strip())
@@ -61,20 +62,48 @@ def extract_metadata_from_header(first_page_text: str) -> Dict[str, Any]:
 
     return metadata
 
-def parse_electoral_roll_pdf(file_path: str) -> Tuple[Dict[str, Any], List[Dict[str, Any]]]:
+def parse_electoral_roll_pdf(file_path: str, state_code: str = "MN") -> Tuple[Dict[str, Any], List[Dict[str, Any]]]:
     """
-    Parses an official CEO Manipur electoral roll PDF and returns (metadata, list_of_voters).
+    Parses an official ECI electoral roll PDF and returns (metadata, list_of_voters).
+    Includes a pre-flight check for scanned/image-only PDFs and parameterizes fallback EPIC prefix by state_code.
     """
+    state_prefix = (state_code or "MN").strip().upper() or "MN"
     doc = fitz.open(file_path)
     if len(doc) == 0:
         doc.close()
-        return {}, []
+        return {"is_scanned": True, "extractable_chars": 0, "state": state_prefix}, []
 
-    first_page_text = doc[0].get_text()
+    sample_pages = min(3, len(doc))
+    sample_texts = [doc[i].get_text() or "" for i in range(sample_pages)]
+    total_chars = sum(len(t.strip()) for t in sample_texts)
+    first_page_text = sample_texts[0]
     metadata = extract_metadata_from_header(first_page_text)
+    metadata["state"] = state_prefix
+    metadata["extractable_chars"] = total_chars
 
-    # Regex for EPIC header block: e.g. "1\nBSS0002840\n"
-    epic_pat = re.compile(r'^\s*(\d+)\s*\n\s*([A-Z0-9/]+)', re.M)
+    if total_chars < 150:
+        metadata["is_scanned"] = True
+        print(f"[pdf_parser] Scanned/image-only PDF detected ({total_chars} chars across {sample_pages} pages): {file_path}")
+        doc.close()
+        return metadata, []
+
+    metadata["is_scanned"] = False
+
+    # Fallback AC/Part from organized path e.g. downloads/AS/AC_01_GOSSAIGAON/Part_001.pdf
+    path_m = re.search(r'AC_(\d+)_([^/\\]+)[/\\]Part_(\d+)\.pdf$', file_path, re.IGNORECASE)
+    if path_m:
+        metadata["ac_no"] = int(path_m.group(1))
+        if not metadata.get("ac_name") or metadata["ac_name"] == "Andro":
+            metadata["ac_name"] = path_m.group(2).replace("_", " ").strip().title()
+        metadata["part_no"] = int(path_m.group(3))
+        if metadata.get("polling_station_name") == "1 - Andro (A)":
+            metadata["polling_station_name"] = f"Part {metadata['part_no']} - {metadata['ac_name']}"
+            metadata["polling_station_address"] = ""
+    if state_prefix != "MN" and metadata.get("section_name") == "1-Andro Ward No 1 Loupaochum":
+        metadata["section_name"] = f"Part {metadata['part_no']}"
+
+    # Regex for EPIC header block: e.g. "1\nBSS0002840\n" (require >= 6 chars so single letters like 'M' never match)
+    epic_pat = re.compile(r'^\s*(\d+)\s*\n\s*([A-Z0-9/]{6,})', re.M)
 
     voters = []
 
@@ -92,10 +121,12 @@ def parse_electoral_roll_pdf(file_path: str) -> Tuple[Dict[str, Any], List[Dict[
                 epic_str = m.group(2).strip()
                 epics.append((b[0], b[1], b[2], b[3], serial_no, epic_str))
 
-        # 2. Iterate through voter detail blocks
+        # 2. Iterate through voter detail blocks (English, Assamese, or Bengali)
         for b in blocks:
             t = b[4]
-            if "Name :" in t and "Age :" in t and "Gender :" in t:
+            is_eng = ("Name :" in t or "Name:" in t) and ("Age :" in t or "Age:" in t) and ("Gender :" in t or "Gender:" in t)
+            is_indic = ("নাম :" in t or "নাম:" in t) and ("বয়স :" in t or "বয়স:" in t or "বয়স :" in t) and ("লিঙ্গ :" in t or "লিঙ্গ:" in t)
+            if is_eng or is_indic:
                 bx0, by0 = b[0], b[1]
 
                 # Match with closest EPIC block right above this card
@@ -125,25 +156,41 @@ def parse_electoral_roll_pdf(file_path: str) -> Tuple[Dict[str, Any], List[Dict[
                 gender = "M"
 
                 for line in lines:
-                    if line.startswith("Name :"):
-                        name = line.replace("Name :", "").strip()
-                    elif any(line.startswith(rt) for rt in ["Father's Name:", "Husband's Name:", "Mother's Name:", "Others:"]):
+                    if line.startswith("ফটো") or line.startswith("ফটো") or line.lower().startswith("photo"):
+                        continue
+                    if re.match(r"^(?:Name|নাম)\s*:", line, re.IGNORECASE):
+                        name = line.split(":", 1)[1].strip()
+                    elif re.match(r"^(?:Father'?s?\s*Name|Husband'?s?\s*Name|Mother'?s?\s*Name|Others?|পিতা[রৰব]\u09bc?\s*নাম|স্বা*মী[রৰব]\u09bc?\s*নাম|মাতৃ[রৰ]\s*নাম|মাতা[রৰব]\u09bc?\s*নাম|অন্যান্য)\s*:", line, re.IGNORECASE):
                         parts = line.split(":", 1)
-                        rel_type = parts[0].replace("'s Name", "").replace(":", "").strip()
+                        raw_rt = parts[0].strip().lower()
+                        if "husband" in raw_rt or "স্বা" in raw_rt:
+                            rel_type = "Husband"
+                        elif "mother" in raw_rt or "মাত" in raw_rt:
+                            rel_type = "Mother"
+                        elif "other" in raw_rt or "অন্য" in raw_rt:
+                            rel_type = "Others"
+                        else:
+                            rel_type = "Father"
                         rel_name = parts[1].strip() if len(parts) > 1 else ""
-                    elif line.startswith("House Number :"):
-                        house_no = line.replace("House Number :", "").strip()
-                    elif "Age :" in line and "Gender :" in line:
-                        m_ag = re.search(r'Age\s*:\s*(\d+)\s*Gender\s*:\s*([A-Za-z]+)', line)
+                    elif re.match(r"^(?:House\s*Number|ঘৰ\s*নং|ঘৰৰ\s*নম্বৰ|বাড়[িী]\s*নং|বাড়[িী]র\s*নম্বর)\s*:", line, re.IGNORECASE):
+                        house_no = line.split(":", 1)[1].strip().translate(str.maketrans("০১২৩৪৫৬৭৮৯", "0123456789"))
+                    elif ("Age" in line and "Gender" in line) or (("বয়স" in line or "বয়স" in line) and "লিঙ্গ" in line):
+                        norm_line = line.translate(str.maketrans("০১২৩৪৫৬৭৮৯", "0123456789"))
+                        m_ag = re.search(r'(?:Age|বয়স|বয়স)\s*:\s*(\d+)\s*(?:Gender|লিঙ্গ)\s*:\s*([^\s\n]+)', norm_line, re.IGNORECASE)
                         if m_ag:
                             age = int(m_ag.group(1))
-                            g_str = m_ag.group(2).lower()
-                            gender = "M" if g_str == "male" else ("F" if g_str == "female" else "O")
+                            g_str = m_ag.group(2).strip().lower()
+                            if g_str in ("male", "পুৰুষ", "পুরুষ"):
+                                gender = "M"
+                            elif g_str in ("female", "মহিলা", "স্ত্রী"):
+                                gender = "F"
+                            else:
+                                gender = "O"
                     else:
                         # Continuation lines
-                        if rel_name and not line.startswith("House"):
+                        if rel_name and not line.startswith("House") and not line.startswith("ঘৰ") and not line.startswith("বাড়ি"):
                             rel_name += " " + line
-                        elif not rel_name and name and not line.startswith("House"):
+                        elif not rel_name and name and not line.startswith("House") and not line.startswith("ঘৰ") and not line.startswith("বাড়ি"):
                             name += " " + line
 
                 # Clean strings
@@ -160,7 +207,7 @@ def parse_electoral_roll_pdf(file_path: str) -> Tuple[Dict[str, Any], List[Dict[
                 if best_epic_str:
                     epic_no = best_epic_str
                 else:
-                    epic_no = f"MNC{metadata['ac_no']:02d}P{metadata['part_no']:03d}S{best_serial or len(voters)+1:04d}"
+                    epic_no = f"{state_prefix}C{metadata['ac_no']:02d}P{metadata['part_no']:03d}S{best_serial or len(voters)+1:04d}"
 
                 ps_full = f"{metadata['polling_station_name']} ({metadata.get('polling_station_address', '')})"
 

@@ -358,10 +358,13 @@
           <div class="bg-white/10 dark:bg-white/5 p-1.5 sm:p-2 rounded-xl backdrop-blur-sm border border-white/20 dark:border-white/10">
             <i data-lucide="vote" class="w-6 h-6 sm:w-7 sm:h-7 text-amber-300"></i>
           </div>
-          <div>
+          <div class="flex items-center gap-2 min-w-0">
             <h1 class="text-base sm:text-xl font-bold tracking-tight">
-              <span id="appBrandTitle" class="truncate max-w-[140px] sm:max-w-none">Manipur Voter</span>
+              <span id="appBrandTitle" class="truncate max-w-[120px] sm:max-w-none">Manipur Voter</span>
             </h1>
+            <select id="stateSwitcher" onchange="switchActiveState(this.value)" aria-label="Select North East State" class="bg-white/15 hover:bg-white/25 text-white text-[11px] sm:text-xs font-semibold px-2 py-1 rounded-lg border border-white/25 focus:outline-none focus:ring-2 focus:ring-amber-300 cursor-pointer max-w-[130px] sm:max-w-[200px] truncate">
+              <option value="MN" class="text-slate-900">MN • Manipur</option>
+            </select>
           </div>
         </div>
 
@@ -2290,7 +2293,8 @@
   <script>
     // State management
     let state = {
-      currentState: 'MN',
+      currentState: localStorage.getItem('ne_voter_active_state') || 'MN',
+      statesCatalog: [],
       constituencies: [],
       currentPage: 1,
       selectedAcNo: null,
@@ -2299,6 +2303,56 @@
       activeSlipVoter: null,
       activeMapData: null
     };
+
+    async function loadStates() {
+      const sel = document.getElementById('stateSwitcher');
+      if (!sel) return;
+      try {
+        const res = await fetch('/api/states');
+        if (!res.ok) return;
+        const data = await res.json();
+        const list = data.states || [];
+        state.statesCatalog = list;
+        sel.innerHTML = list.map(s => {
+          const badge = s.total_voters > 0
+            ? `${Number(s.total_voters).toLocaleString()} voters`
+            : (s.seeded_acs > 0 ? `${s.seeded_acs} ACs staged` : 'Pending');
+          return `<option value="${s.state}" class="text-slate-900">${s.state} • ${s.name} (${badge})</option>`;
+        }).join('');
+        if (list.some(s => s.state === state.currentState)) {
+          sel.value = state.currentState;
+        } else {
+          state.currentState = 'MN';
+          sel.value = 'MN';
+        }
+        updateStateBranding(state.currentState);
+      } catch (e) {
+        console.warn('Could not load states catalog:', e);
+      }
+    }
+
+    function updateStateBranding(stCode) {
+      const info = (state.statesCatalog || []).find(s => s.state === stCode);
+      const name = info ? info.name : (stCode === 'MN' ? 'Manipur' : stCode);
+      const acCount = info ? (info.seeded_acs || info.total_acs) : 60;
+      const brand = document.getElementById('appBrandTitle');
+      if (brand) brand.textContent = `${name} Voter`;
+      const deskConst = document.querySelector('#tabBtn-constituencies span');
+      if (deskConst) deskConst.textContent = `Constituencies (${acCount})`;
+      const mobConst = document.querySelector('#mobTab-constituencies span');
+      if (mobConst) mobConst.textContent = `ACs (${acCount})`;
+    }
+
+    function switchActiveState(newState) {
+      const st = (newState || 'MN').toUpperCase();
+      state.currentState = st;
+      state.selectedAcNo = null;
+      localStorage.setItem('ne_voter_active_state', st);
+      updateStateBranding(st);
+      fetchStats();
+      fetchConstituencies();
+      executeSearch(1);
+    }
 
     // Recent Searches Management (Compact Non-Blocking Chip Strip)
     function getRecentSearches() {
@@ -2674,6 +2728,7 @@
       lucide.createIcons();
 
       // Concurrent non-blocking parallel initialization: search loads instantly!
+      loadStates();
       fetchStats();
       fetchConstituencies();
       executeSearch(1);
@@ -2927,16 +2982,18 @@
               <h4 class="font-bold text-slate-900 dark:text-white text-base mt-2 line-clamp-1 ${isDeleted ? 'line-through text-slate-400' : ''}" title="${voter.name || ''}">
                 ${voter.name || 'Unknown'}
               </h4>
+              ${voter.name_en ? `<p class="text-[11px] font-medium text-emerald-700 dark:text-emerald-400 truncate">${voter.name_en}</p>` : ''}
 
               <p class="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
-                <span class="font-medium text-slate-600 dark:text-zinc-300">${voter.relation_type || 'Relative'}:</span> ${voter.relative_name || 'N/A'}
+                <span class="font-medium text-slate-600 dark:text-zinc-300">${voter.relation_type || 'Relative'}:</span> ${voter.relative_name || 'N/A'}${voter.relative_name_en ? ` <span class="text-slate-400 dark:text-zinc-500">(${voter.relative_name_en})</span>` : ''}
               </p>
 
               <div class="flex items-center gap-2 mt-2 text-xs text-slate-600 dark:text-zinc-300 flex-wrap">
                 <span class="px-2 py-0.5 bg-slate-100 dark:bg-zinc-800 rounded text-slate-700 dark:text-zinc-200 font-medium text-[11px]">
                   ${genderLabel}, ${voter.age || '-'} yrs
                 </span>
-                ${voter.house_no ? `<span class="px-2 py-0.5 bg-slate-100 dark:bg-zinc-800 rounded text-slate-500 dark:text-zinc-400 text-[11px]">House #${voter.house_no}</span>` : ''}
+                ${voter.house_no ? `<span class="px-2 py-0.5 bg-slate-100 dark:bg-zinc-800 rounded text-slate-500 dark:text-zinc-400 text-[11px]">House #${voter.house_no}${voter.house_no_en ? ` (${voter.house_no_en})` : ''}</span>` : ''}
+                ${voter.language_script ? `<span class="px-1.5 py-0.5 bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 rounded text-amber-700 dark:text-amber-300 text-[10px] font-medium">${voter.language_script}</span>` : ''}
               </div>
 
               <div class="mt-3 pt-2 border-t border-slate-100 dark:border-zinc-800 text-[11px] text-slate-500 dark:text-zinc-400 space-y-0.5">
@@ -3267,8 +3324,8 @@
     function openVoterModal(voter) {
       state.activeSlipVoter = voter;
       trackTelemetryClick(voter.id, voter.name, 'voter_slip');
-      const nameText = voter.name || 'N/A';
-      const relNameText = voter.relative_name || 'N/A';
+      const nameText = voter.name_en ? `${voter.name || 'N/A'} (${voter.name_en})` : (voter.name || 'N/A');
+      const relNameText = voter.relative_name_en ? `${voter.relative_name || 'N/A'} (${voter.relative_name_en})` : (voter.relative_name || 'N/A');
       const relTypeLabel = `${voter.relation_type || 'Relative'}'s Name`;
 
       document.getElementById('slip-epic').innerText = voter.epic_no || 'N/A';
